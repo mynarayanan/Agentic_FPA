@@ -3,21 +3,30 @@ import { monthLabel } from '../lib/format';
 import { PeriodEntityForm } from './Controls';
 import { AssistantChat } from './AssistantChat';
 
+import { PageHeader } from './ui';
+
 export function AssistantView({ data }: { data: AssistantData }) {
   return (
     <>
-      <h1>Finance assistant</h1>
-      <p className="sub">
+      <PageHeader eyebrow="Finance / Assistant" title="Finance assistant">
         Ask about {monthLabel(data.period)}. Every number in an answer comes from the calculation
         engine.
-      </p>
+      </PageHeader>
       <PeriodEntityForm
         controls={data.controls}
         period={data.period}
         entity={data.entity}
         action="/assistant"
       />
-      <AssistantChat period={data.period} entity={data.entity} />
+      <div className="card">
+        <div className="card-head">
+          <div>
+            <div className="eyebrow">Ask a question</div>
+            <h2>Ask about {monthLabel(data.period)}</h2>
+          </div>
+        </div>
+        <AssistantChat period={data.period} entity={data.entity} />
+      </div>
     </>
   );
 }

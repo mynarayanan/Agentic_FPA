@@ -2,13 +2,9 @@ import type { ForecastScreenData } from '../lib/loaders';
 import { fmtBps, fmtCr, monthLabel, monthShort, tone } from '../lib/format';
 import { ScenarioPanel } from './ScenarioPanel';
 import { LineChart, Waterfall } from './charts';
-import { Badge, Kpi, Provenance, Section } from './ui';
+import { Badge, Kpi, Provenance, Section, PageHeader } from './ui';
 
-const DRIVER_LABEL: Record<string, string> = {
-  DEMAND: 'Demand outlook',
-  FX: 'Exchange rates',
-  ORDER_DELAY: 'Order delays',
-};
+const DRIVER_LABEL: Record<string, string> = { DEMAND: 'Demand', FX: 'FX', ORDER_DELAY: 'Delays' };
 const LINE_LABEL: Record<string, string> = {
   'DEMAND|PRICE': 'Price discounting (actual)',
   'DEMAND|VOLUME': 'Sales volume (actual)',
@@ -24,19 +20,20 @@ export function ForecastView({ data }: { data: ForecastScreenData }) {
   const closedIdx = f.months.findIndex((m) => m.period === data.forecast.closed_through);
   return (
     <>
-      <h1>Forecast intelligence</h1>
-      <p className="sub">
+      <PageHeader eyebrow="Finance / Forecast" title="Forecast intelligence">
         FY27 revenue by version · actuals closed through {monthLabel(data.forecast.closed_through)}
-      </p>
+      </PageHeader>
 
       <div className="grid grid-4">
-        <Kpi label="Budget" value={fmtCr(f.full_year.budget)} sub="Full year" />
+        <Kpi icon="profit" label="Budget" value={fmtCr(f.full_year.budget)} sub="Full year" />
         <Kpi
+          icon="clock"
           label="Previous forecast"
           value={fmtCr(f.full_year.previous)}
           sub={`Growth vs last year ${fmtBps(f.growth_previous_bps, { signed: true })}`}
         />
         <Kpi
+          icon="forecast"
           label="Latest forecast"
           value={fmtCr(f.full_year.latest)}
           sub={`${fmtCr(f.change_vs_previous, { signed: true })} (${fmtBps(f.change_vs_previous_bps, { signed: true })}) vs previous · growth ${fmtBps(f.growth_latest_bps, { signed: true })}`}
@@ -50,13 +47,14 @@ export function ForecastView({ data }: { data: ForecastScreenData }) {
           }
         />
         <Kpi
+          icon="check"
           label="Of which actual to date"
           value={fmtCr(f.actual_to_date_latest)}
           sub={`${fmtCr(f.remaining_latest)} still to come`}
         />
       </div>
 
-      <Section title="Monthly revenue by version">
+      <Section eyebrow="Versions" title="Monthly revenue by version">
         <div className="card">
           <LineChart
             title="Monthly revenue: budget, previous forecast, latest forecast and prior year"
@@ -82,7 +80,7 @@ export function ForecastView({ data }: { data: ForecastScreenData }) {
           </Badge>
         }
       >
-        <div className="grid grid-2">
+        <div className="grid grid-chart">
           <div className="card">
             <Waterfall
               title={`Forecast bridge: previous ${fmtCr(f.full_year.previous)} to latest ${fmtCr(f.full_year.latest)}`}
@@ -141,8 +139,8 @@ export function ForecastView({ data }: { data: ForecastScreenData }) {
         </div>
       </Section>
 
-      <Section title="Assumptions that moved">
-        <div className="grid grid-2">
+      <Section eyebrow="Assumptions" title="Assumptions that moved">
+        <div className="grid grid-chart">
           <div className="table-wrap">
             <table>
               <caption className="visually-hidden">
@@ -214,7 +212,7 @@ export function ForecastView({ data }: { data: ForecastScreenData }) {
         </p>
       </Section>
 
-      <Section title="What if…?">
+      <Section eyebrow="Scenario" title="What if…?">
         <ScenarioPanel initial={data.scenario} />
       </Section>
       <Provenance refs={[...data.forecast.calc_refs, ...data.scenario.calc_refs]} />

@@ -283,3 +283,47 @@ export const approvalEvent = pgTable(
   },
   (x) => [primaryKey({ columns: [x.recommendation_id, x.n] })],
 );
+
+// ---------------------------------------------------------------------------------------------
+// Accounts, sessions and the security event log. Like the approval tables these are not part of the
+// fixture data: the loader never touches them.
+// ---------------------------------------------------------------------------------------------
+
+/** A person who can sign in. `id` is the lower-case login name and is what the approval trail records. */
+export const appUser = pgTable('app_user', {
+  id: text('id').primaryKey(),
+  display_name: t('display_name'),
+  role: t('role'),
+  password_hash: t('password_hash'),
+  active: boolean('active').notNull(),
+  must_change_password: boolean('must_change_password').notNull(),
+  failed_attempts: integer('failed_attempts').notNull(),
+  locked_until: text('locked_until'),
+  created_at: t('created_at'),
+  created_by: text('created_by'),
+  password_changed_at: text('password_changed_at'),
+  last_login_at: text('last_login_at'),
+});
+
+/** Server-side session. `id` is the SHA-256 of the cookie token, so a database leak yields no usable sessions. */
+export const appSession = pgTable(
+  'app_session',
+  {
+    id: text('id').primaryKey(),
+    user_id: t('user_id').references(() => appUser.id),
+    created_at: t('created_at'),
+    last_seen: t('last_seen'),
+    user_agent: text('user_agent'),
+  },
+  (x) => [index('app_session_user_idx').on(x.user_id)],
+);
+
+/** Append-only security log. Never holds passwords, hashes or tokens. UPDATE, DELETE and TRUNCATE are blocked by triggers. */
+export const authEvent = pgTable('auth_event', {
+  id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
+  at: t('at'),
+  type: t('type'),
+  user_id: text('user_id'),
+  actor_id: text('actor_id'),
+  detail: text('detail'),
+});

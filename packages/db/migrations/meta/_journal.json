@@ -22,6 +22,20 @@
       "when": 1794882472912,
       "tag": "0002_audit_immutability",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796363332342,
+      "tag": "0003_skinny_agent_brand",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796363333301,
+      "tag": "0004_auth_event_immutability",
+      "breakpoints": true
     }
   ]
 }

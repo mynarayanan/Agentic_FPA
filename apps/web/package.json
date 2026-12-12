@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@fpa/audit": "workspace:*",
+    "@fpa/auth": "workspace:*",
     "@fpa/db": "workspace:*",
     "@fpa/engine": "workspace:*",
     "@fpa/narrative": "workspace:*",

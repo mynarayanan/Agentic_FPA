@@ -10,12 +10,18 @@
 
 Period and entity selections are plain form fields, so they work without JavaScript and appear in the URL.
 
+## Look and feel
+
+The shell follows the Integration Centre reference design: a deep-navy sidebar (brand block, "Workspace" label, icon navigation with a blue accent on the active item, release note at the foot), a white header with a small-caps platform label, the current screen name and a "Demo environment" marker, and a light canvas of white cards with 14px corners. Section labels are small-caps blue, KPI cards carry a top-right outline icon, and lists use numbered circles with a status on the right. Icons are inline SVG (no icon library). Below 980px the sidebar becomes a top strip. Colours switch to a dark scheme with the operating system setting; the sidebar stays navy.
+
+Screenshots of every screen are in `docs/screenshots/`.
+
 ## Design rules
 
 1. **The UI never calculates.** Every figure is formatted from an engine result. The only arithmetic in the web app is summing stored per-action assessments and formatting.
 2. **Meaning is never colour alone.** Every verdict is also a word (Adverse, Favourable, Reduced), and every chart has a data table beside it.
 3. **Charts say when the axis is cut.** Waterfalls and lines that do not start at zero state it under the chart.
-4. **AI is optional and visible.** Narratives are rule-based by default; an AI rewrite needs the access token, is validated by the guard, and its status is shown.
+4. **AI is optional and visible.** Narratives are rule-based by default; an AI rewrite is limited to finance roles, is validated by the guard, and its status is shown.
 5. **Provenance on every screen:** the calculation ids and versions behind the numbers.
 
 ## Running locally without Neon
@@ -24,11 +30,13 @@ Period and entity selections are plain form fields, so they work without JavaScr
 pnpm install
 pnpm dev:db                                   # terminal 1: in-memory Postgres with the fixtures loaded
 # terminal 2 (PowerShell: set the variables with $env:NAME = "value")
-DATABASE_URL=postgres://postgres:postgres@127.0.0.1:5433/postgres PG_POOL_MAX=1 API_WRITE_TOKEN=local-dev-token pnpm --filter @fpa/web dev
+DATABASE_URL=postgres://postgres:postgres@127.0.0.1:5433/postgres PG_POOL_MAX=1 pnpm --filter @fpa/web dev
 ```
 
 The dev database is rebuilt on every start. `PG_POOL_MAX=1` is needed because the dev server accepts one connection at a time.
 
-## The access token
+## Signing in
 
-Write actions (generating recommendations, approving) and AI rewrites need `API_WRITE_TOKEN` to be set on the server. Paste the same value into the field at the top right of the app. It is kept in the browser tab's session storage only. This is a proof-of-concept control, not user authentication.
+Every screen and API (except `/api/health` and `/login`) requires an account. `pnpm dev:db` creates demo accounts with the public password `demo-password-2026`: `rita` (finance manager), `vera` (finance business partner), `carl` (controller), `cleo` (CFO), `viv` (viewer) and `ada` (administrator). On a deployed database, create the first administrator with `pnpm auth:create-user`, then add people from the Users screen. See `docs/runbook-auth.md`.
+
+What each role sees follows the permission table in `docs/runbook-auth.md`. The screens only _offer_ what a role may do; the server checks every action again.

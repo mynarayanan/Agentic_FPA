@@ -3,7 +3,7 @@ import { fmtBps, fmtCr, monthLabel, monthShort, tone } from '../lib/format';
 import { PeriodEntityForm } from './Controls';
 import { NarrativePanel } from './NarrativePanel';
 import { Sparkline, Waterfall } from './charts';
-import { Badge, Provenance, Section } from './ui';
+import { Badge, Provenance, Section, PageHeader } from './ui';
 
 const verdict = (v: number, kind: 'income' | 'cost'): string =>
   v === 0 ? 'On budget' : (kind === 'income') === v > 0 ? 'Favourable' : 'Adverse';
@@ -24,10 +24,9 @@ export function VarianceView({ data }: { data: VarianceData }) {
   ];
   return (
     <>
-      <h1>Variance investigation</h1>
-      <p className="sub">
+      <PageHeader eyebrow="Finance / Variance" title="Variance investigation">
         {monthLabel(data.period)} · {entityName} · actual versus budget
-      </p>
+      </PageHeader>
       <PeriodEntityForm
         controls={controls}
         period={data.period}
@@ -35,7 +34,7 @@ export function VarianceView({ data }: { data: VarianceData }) {
         action="/variance"
       />
 
-      <Section title="Profit and loss">
+      <Section eyebrow="Actual vs budget" title="Profit and loss">
         <div className="table-wrap">
           <table>
             <caption className="visually-hidden">Budget, actual and variance by line</caption>
@@ -77,13 +76,13 @@ export function VarianceView({ data }: { data: VarianceData }) {
         </div>
       </Section>
 
-      <Section title="Explanation">
+      <Section eyebrow="What happened" title="Explanation">
         <NarrativePanel initial={data.narrative} period={data.period} entity={data.entity} />
       </Section>
 
       {b ? (
-        <Section title="Revenue bridge: budget to actual" id="bridge">
-          <div className="grid grid-2">
+        <Section eyebrow="Revenue bridge" title="Revenue bridge: budget to actual" id="bridge">
+          <div className="grid grid-chart">
             <div className="card">
               <Waterfall
                 title={`Revenue bridge for ${monthLabel(data.period)}: budget ${fmtCr(b.budget)} to actual ${fmtCr(b.actual)}`}
@@ -225,7 +224,7 @@ export function VarianceView({ data }: { data: VarianceData }) {
         </p>
       )}
 
-      <Section title="Cost accounts versus budget">
+      <Section eyebrow="Cost accounts" title="Cost accounts versus budget">
         <div className="table-wrap">
           <table>
             <caption className="visually-hidden">Variance by cost account, largest first</caption>
@@ -272,6 +271,7 @@ export function VarianceView({ data }: { data: VarianceData }) {
       </Section>
 
       <Section
+        eyebrow="Trend"
         title="Is the overrun a one-off? Discretionary spend versus budget by month"
         id="trend"
       >

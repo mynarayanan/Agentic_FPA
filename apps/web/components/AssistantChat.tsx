@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import type { Fact, NarrativeResult } from '@fpa/narrative';
 import { fmtFact } from '../lib/format';
-import { api } from '../lib/token';
+import { api } from '../lib/api';
 import { Badge } from './ui';
 import { Statements, statusNote } from './NarrativePanel';
 
@@ -153,7 +153,8 @@ export function AssistantChat({ period, entity }: { period: string; entity?: str
       </form>
       <p className="provenance">
         Answers use only the calculated figures for this period. Questions about forecasts, actions
-        and trends point to the screen that calculates them. AI wording needs the access token.
+        and trends point to the screen that calculates them. AI wording is available to finance
+        roles.
       </p>
     </div>
   );

@@ -1,36 +1,26 @@
 # Runbook: recommendations and approvals
 
-## Switch on writes
+## Who can do what
 
-Writes are **off by default**. In Vercel add `API_WRITE_TOKEN` (a long random string, for example 40+ characters) for Production and Preview and redeploy. Without it, write endpoints return 503. With it, callers must send `Authorization: Bearer <token>`.
+Approvals need an account with the right role: see the table in `docs/runbook-auth.md`. The screens offer only the steps your role allows, and the server enforces them. The person acting is whoever is signed in: the request body never names an actor.
 
-> POC limitation: the token only protects the endpoint. `actor_id` and `actor_role` in each request are **asserted, not authenticated**. Do not treat the audit trail as proof of who acted until SSO replaces this.
+## Walk through the flow in the app
 
-## Walk through the flow (Windows PowerShell)
+1. Sign in as a finance user (for example a finance manager) and open **Actions**. Choose **Generate recommendations**. You are recorded as the requester and can never validate or authorise those items.
+2. Sign in as a _different_ finance business partner or finance manager and choose **Validate (level 2)** on a proposal.
+3. Sign in as a controller (up to the delegation limit) or the CFO and choose **Authorise (level 3)**. Items above 2 Cr need the CFO.
+4. Open the item's **History** to see each step, who took it, and that the chain is intact. `GET /api/audit/verify` checks every chain.
+
+## Using the API (Windows PowerShell)
 
 ```powershell
 $app = "https://YOUR-APP.vercel.app"
-$h = @{ Authorization = "Bearer $env:API_WRITE_TOKEN" }
-function Post($path, $body) { Invoke-RestMethod -Method Post -Uri "$app$path" -Headers $h -ContentType 'application/json' -Body ($body | ConvertTo-Json) }
-
-# 1. The AI agent assesses the actions and files recommendations (idempotent)
-Post "/api/recommendations/generate" @{ requested_by = "rita"; period = "2026-11" }
-
-# 2. Read them
-Invoke-RestMethod "$app/api/recommendations?period=2026-11"
-
-# 3. Level 2: a finance business partner validates (not rita, who requested it)
-Post "/api/recommendations/AI-INS-00002/events" @{ type = "VALIDATE"; actor_id = "vera"; actor_role = "FINANCE_BUSINESS_PARTNER" }
-
-# 4. Level 3: a controller authorises (not vera, who validated)
-Post "/api/recommendations/AI-INS-00002/events" @{ type = "AUTHORISE"; actor_id = "carl"; actor_role = "CONTROLLER" }
-
-# 5. Inspect the audit trail, and verify every chain
-Invoke-RestMethod "$app/api/recommendations/AI-INS-00002"
-Invoke-RestMethod "$app/api/audit/verify"
+# Sign in; the session cookie is kept in $s
+Invoke-RestMethod -Method Post -Uri "$app/api/auth/login" -SessionVariable s -ContentType 'application/json' -Body (@{ username = "vera"; password = "<your password>" } | ConvertTo-Json)
+Invoke-RestMethod -Method Post -Uri "$app/api/recommendations/AI-INS-00002/events" -WebSession $s -ContentType 'application/json' -Body (@{ type = "VALIDATE" } | ConvertTo-Json)
 ```
 
-Other events: `REJECT` and `MODIFY` need `justification` (10+ characters); `MODIFY` also needs `amount_inr`.
+Bodies carry only what is being done (`type`, and `justification` or `amount_inr` where needed). Other events: `REJECT` and `MODIFY` need `justification` (10+ characters); `MODIFY` also needs `amount_inr`.
 
 ## What the API refuses (and the status you get)
 

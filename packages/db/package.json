@@ -18,9 +18,10 @@
     "dev-db": "tsx src/dev-server.ts"
   },
   "dependencies": {
+    "@fpa/audit": "workspace:*",
+    "@fpa/auth": "workspace:*",
     "@fpa/engine": "workspace:*",
     "@fpa/semantic": "workspace:*",
-    "@fpa/audit": "workspace:*",
     "@neondatabase/serverless": "^0.10.4",
     "drizzle-orm": "^0.38.3",
     "pg": "^8.13.1",

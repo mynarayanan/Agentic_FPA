@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ScenarioOutput } from '@fpa/db';
 import { fmtCr } from '../lib/format';
-import { api } from '../lib/token';
+import { api } from '../lib/api';
 
 type Shocks = { volume: number; price: number; material_cost: number; opex: number };
 export { SCENARIO_DEFAULTS } from '../lib/scenario-defaults';

@@ -56,6 +56,8 @@ export interface CockpitData {
   audit: AuditReport;
   alerts: Alert[];
   narrative: NarrativeResult;
+  /** True when the server has a model key (AI wording is limited to finance roles). */
+  aiConfigured: boolean;
 }
 export async function loadCockpit(db: Db): Promise<CockpitData> {
   const controls = await controlsData(db);
@@ -78,6 +80,7 @@ export async function loadCockpit(db: Db): Promise<CockpitData> {
     audit,
     alerts: buildAlerts({ report, forecast: forecast.comparison, statusCounts, auditOk: audit.ok }),
     narrative: await generateNarrative(null, report),
+    aiConfigured: Boolean(process.env.ANTHROPIC_API_KEY),
   };
 }
 

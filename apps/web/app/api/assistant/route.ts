@@ -1,3 +1,4 @@
+import { can } from '@fpa/auth';
 import { variancePayload } from '@fpa/db';
 import type { VarianceReport } from '@fpa/engine';
 import {
@@ -8,18 +9,20 @@ import {
   generateNarrative,
   topicOf,
 } from '@fpa/narrative';
-import { hasValidToken } from '../../../lib/auth';
 import { getDb, noDb, readJson } from '../../../lib/db';
+import { authenticate, isResponse } from '../../../lib/session';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 30;
 
 /**
  * POST { question, period?, entity? }. The topic is chosen by keyword rules, never by a model. Variance
- * questions get a guarded narrative; others get a pointer to the screen that answers them. The model
- * is used only when the request carries the write token, so an open URL cannot spend model tokens.
+ * questions get a guarded narrative; others get a pointer to the screen that answers them. The model is
+ * used only for roles allowed to use AI.
  */
 export async function POST(req: Request) {
+  const s = await authenticate(req, { cap: 'view', write: true });
+  if (isResponse(s)) return s;
   const db = getDb();
   if (!db) return noDb();
   const body = (await readJson(req)) as {
@@ -41,7 +44,7 @@ export async function POST(req: Request) {
     if (status !== 200) return Response.json(report, { status });
     const key = process.env.ANTHROPIC_API_KEY;
     const llm =
-      key && hasValidToken(req)
+      key && can(s.user.role, 'use_ai')
         ? anthropicClient({ apiKey: key, model: process.env.ANTHROPIC_MODEL || undefined })
         : null;
     const answer = await generateNarrative(llm, report as VarianceReport, { question });

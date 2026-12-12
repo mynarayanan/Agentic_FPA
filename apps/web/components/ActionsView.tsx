@@ -1,7 +1,7 @@
 import type { ActionsData } from '../lib/loaders';
 import { STATUS_LABEL, fmtBps, fmtCr, monthLabel } from '../lib/format';
 import { ApprovalPanel, GenerateButton } from './ApprovalPanel';
-import { Badge, Kpi, Notice, Provenance, Section } from './ui';
+import { Badge, Kpi, Notice, Provenance, Section, PageHeader } from './ui';
 
 interface Assessment {
   gross_inr: number;
@@ -27,8 +27,9 @@ export function ActionsView({ data }: { data: ActionsData }) {
     data.gap_inr > 0 ? Math.round((t.net_in_year_profit_inr * 10_000) / data.gap_inr) : null;
   return (
     <>
-      <h1>Corrective actions</h1>
-      <p className="sub">{monthLabel(data.period)} · assessed by the engine, approved by people</p>
+      <PageHeader eyebrow="Finance / Actions" title="Corrective actions">
+        {monthLabel(data.period)} · assessed by the engine, approved by people
+      </PageHeader>
 
       {!data.audit.ok && (
         <Notice kind="error" title="The approval audit log failed its integrity check">
@@ -47,29 +48,33 @@ export function ActionsView({ data }: { data: ActionsData }) {
         <>
           <div className="grid grid-4">
             <Kpi
+              icon="actions"
               label="Headline potential"
               value={fmtCr(t.headline_inr)}
               sub="Sum of the proposals, as submitted. Mixes revenue and profit."
             />
             <Kpi
+              icon="revenue"
               label="Of which recovered revenue"
               value={fmtCr(t.revenue_recovery_inr)}
               sub="Timing, not new demand"
             />
             <Kpi
+              icon="profit"
               label="Net in-year profit"
               value={fmtCr(t.net_in_year_profit_inr)}
               sub="After overlap, confidence, phasing and cost"
               tone="good"
             />
             <Kpi
+              icon="check"
               label="Share of the profit gap closed"
               value={coverage === null ? 'n/a' : fmtBps(coverage)}
               sub={`Gap ${fmtCr(data.gap_inr)}`}
             />
           </div>
 
-          <Section title="Recommendations">
+          <Section eyebrow="Recommendations" title="Recommendations">
             <div className="table-wrap">
               <table>
                 <caption className="visually-hidden">
@@ -122,7 +127,7 @@ export function ActionsView({ data }: { data: ActionsData }) {
             </p>
           </Section>
 
-          <Section title="Detail, evidence and approval">
+          <Section eyebrow="Evidence and approval" title="Detail, evidence and approval">
             {data.recommendations.map(({ rec, events, chainOk }) => {
               const a = rec.assessment as Assessment;
               return (
@@ -228,7 +233,7 @@ export function ActionsView({ data }: { data: ActionsData }) {
               );
             })}
           </Section>
-          <Section title="Generate again">
+          <Section eyebrow="Refresh" title="Generate again">
             <GenerateButton period={data.period} />
           </Section>
         </>

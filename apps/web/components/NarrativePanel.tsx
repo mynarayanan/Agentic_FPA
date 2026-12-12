@@ -2,7 +2,8 @@
 
 import { useState } from 'react';
 import type { NarrativeResult } from '@fpa/narrative';
-import { api, getToken } from '../lib/token';
+import { api } from '../lib/api';
+import { useCan } from './SessionProvider';
 import { Badge } from './ui';
 
 const KIND_LABEL = {
@@ -46,7 +47,7 @@ export function Statements({ narrative }: { narrative: NarrativeResult }) {
   );
 }
 
-/** Shows the narrative rendered on the server. A user with the access token can ask the model to rewrite it; the result is validated before it is shown. */
+/** Shows the narrative rendered on the server. Roles allowed to use AI can ask the model to rewrite it; the result is validated before it is shown. */
 export function NarrativePanel({
   initial,
   period,
@@ -59,13 +60,10 @@ export function NarrativePanel({
   const [n, setN] = useState(initial);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
+  const canAi = useCan('use_ai');
   const note = statusNote(n);
 
   async function rewrite() {
-    if (!getToken()) {
-      setMsg('Enter the access token (top right) to use the AI writer.');
-      return;
-    }
     setBusy(true);
     setMsg('');
     const q = new URLSearchParams({ period, ...(entity ? { entity } : {}) });
@@ -74,18 +72,20 @@ export function NarrativePanel({
     if (!r.ok || !r.data.narrative) return setMsg(r.data.error ?? 'The request failed.');
     setN(r.data.narrative);
     if (r.data.narrative.status === 'TEMPLATE')
-      setMsg(
-        'The server returned the rule-based summary (no model key, or the token was not accepted).',
-      );
+      setMsg('The server has no model key configured, so the rule-based summary is shown.');
   }
 
   return (
     <div className="card">
       <div className="section-head">
         <Badge tone={note.tone}>{note.label}</Badge>
-        <button type="button" className="secondary" onClick={rewrite} disabled={busy}>
-          {busy ? 'Writing…' : 'Rewrite with AI'}
-        </button>
+        {canAi ? (
+          <button type="button" className="secondary" onClick={rewrite} disabled={busy}>
+            {busy ? 'Writing…' : 'Rewrite with AI'}
+          </button>
+        ) : (
+          <span className="muted">AI rewriting is available to finance roles.</span>
+        )}
       </div>
       <Statements narrative={n} />
       {msg && (

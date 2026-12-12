@@ -1,16 +1,16 @@
 import { generatePayload } from '@fpa/db';
-import { requireWriteToken } from '../../../../lib/auth';
 import { getTxDb, noDb, now, readJson } from '../../../../lib/db';
+import { authenticate, isResponse } from '../../../../lib/session';
 
 export const dynamic = 'force-dynamic';
 
 export async function POST(req: Request) {
-  const refused = requireWriteToken(req);
-  if (refused) return refused;
+  const s = await authenticate(req, { cap: 'generate', write: true });
+  if (isResponse(s)) return s;
   const db = getTxDb();
   if (!db) return noDb();
   try {
-    const { status, body } = await generatePayload(db, await readJson(req), now);
+    const { status, body } = await generatePayload(db, await readJson(req), s.user, now);
     return Response.json(body, { status });
   } catch (err) {
     console.error('generate failed', err);

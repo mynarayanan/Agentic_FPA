@@ -16,9 +16,19 @@ pnpm db:verify       # re-run the reconciliation checks any time
 
 `db:load` is all-or-nothing: if any row fails, the previous data stays intact. It refuses to run without `--yes` (built into the script). **Point it only at a database dedicated to this POC.**
 
+## Create the first administrator
+
+Nobody can sign in until an account exists. After `pnpm db:migrate`, create the first administrator (you are asked for a temporary password):
+
+```powershell
+pnpm auth:create-user --id yourname --name "Your Name" --role ADMIN
+```
+
+Then sign in and add everyone else from the **Users** screen. See `docs/runbook-auth.md`.
+
 ## Check the API
 
-`GET /api/variance?period=2026-11` returns the engine's P&L variance, account variances and revenue bridge. Add `&entity=E-IN` for an entity slice. A `503` means `DATABASE_URL` is not set for that environment (set it for Preview and Production in Vercel).
+After signing in, `GET /api/variance?period=2026-11` returns the engine's P&L variance, account variances and revenue bridge. Add `&entity=E-IN` for an entity slice. A `401` means you are not signed in; a `503` means `DATABASE_URL` is not set for that environment (set it for Preview and Production in Vercel).
 
 ## Changing the schema
 

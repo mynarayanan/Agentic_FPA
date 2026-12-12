@@ -1,8 +1,12 @@
 import { renderToStaticMarkup } from 'react-dom/server';
+import type { ReactNode } from 'react';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { generateRecommendations, recordEvent } from '@fpa/db';
 import type { Db } from '@fpa/db';
+import { capabilitiesOf } from '@fpa/auth/roles';
+import type { UserRole } from '@fpa/auth/roles';
 import { ActionsView } from '../components/ActionsView';
+import { SessionProvider } from '../components/SessionProvider';
 import { AssistantView } from '../components/AssistantView';
 import { CockpitView } from '../components/CockpitView';
 import { ForecastView } from '../components/ForecastView';
@@ -18,6 +22,19 @@ import { testDb, visibleText } from './helpers';
 
 // Client components call useRouter/usePathname; outside a mounted Next app they need stand-ins.
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh() {} }), usePathname: () => '/' }));
+
+/** Render as a signed-in person (the screen offers different controls to different roles). */
+const asRole = (role: UserRole, ui: ReactNode) =>
+  renderToStaticMarkup(
+    <SessionProvider
+      initial={{
+        user: { id: 'tester', display_name: 'Test User', role, must_change_password: false },
+        capabilities: capabilitiesOf(role),
+      }}
+    >
+      {ui}
+    </SessionProvider>,
+  );
 
 let db: Db;
 beforeAll(async () => {
@@ -47,7 +64,7 @@ describe('cockpit', () => {
     );
     expect(t).toMatch(/Operating profit ₹8\.00 Cr Budget ₹15\.00 Cr · -₹7\.00 Cr/);
     expect(t).toMatch(
-      /Full-year revenue forecast ₹1150\.00 Cr Previous ₹1200\.00 Cr · -₹50\.00 Cr \(-4\.17%\)/,
+      /Full-year forecast ₹1150\.00 Cr Previous ₹1200\.00 Cr · -₹50\.00 Cr \(-4\.17%\)/,
     );
     expect(t).toContain('Operating profit is ₹7.00 Cr below budget.');
     expect(t).toContain(
@@ -59,6 +76,22 @@ describe('cockpit', () => {
   it('words the verdicts so colour is never the only signal', async () => {
     const t = visibleText(renderToStaticMarkup(<CockpitView data={await loadCockpit(db)} />));
     expect(t.match(/Adverse/g)?.length).toBeGreaterThanOrEqual(3);
+  });
+  it('shows the numbered attention list and the readiness card, with nothing authorised yet', async () => {
+    const html = renderToStaticMarkup(<CockpitView data={await loadCockpit(db)} />);
+    const t = visibleText(html);
+    expect(t).toMatch(
+      /1 Operating profit is ₹7\.00 Cr below budget\. Warning 2 Revenue is 8\.00% below budget\. Warning/,
+    );
+    expect(t).toContain('04 ITEMS');
+    expect(t).toContain('0 of 0 recommendations authorised');
+    expect(t).toContain('Up to date');
+    expect(t).toMatch(
+      /Ledger and forecast data Loaded Forecast drivers Reconciled Approval audit log Chain intact AI writer Not configured/,
+    );
+    expect(html).toContain('role="progressbar"');
+    expect(html).toMatch(/aria-valuenow="0"/);
+    expect(t).toContain('Finance / Cockpit');
   });
   it('says there are no recommendations yet', async () => {
     const t = visibleText(renderToStaticMarkup(<CockpitView data={await loadCockpit(db)} />));
@@ -137,7 +170,7 @@ describe('forecast', () => {
   });
   it('draws four series and a bridge with five bars', async () => {
     const html = renderToStaticMarkup(<ForecastView data={await loadForecast(db)} />);
-    expect(html.match(/<path d="M/g)).toHaveLength(4);
+    expect(html.match(/<path [^>]*stroke="var\(--(?:chart-\d|muted)\)"/g)).toHaveLength(4); // the four series; icon paths are not counted
     expect(html.match(/data-tone=/g)).toHaveLength(5);
   });
   it('the what-if table shows the engine result for the default shocks', async () => {
@@ -159,10 +192,13 @@ describe('actions', () => {
   it('invites generation when nothing has been filed, with no approval controls', async () => {
     const { resetAuditLog } = await import('@fpa/db');
     await resetAuditLog(db);
-    const html = renderToStaticMarkup(<ActionsView data={await loadActions(db)} />);
+    const html = asRole('FINANCE_MANAGER', <ActionsView data={await loadActions(db)} />);
     const t = visibleText(html);
     expect(t).toContain('No recommendations yet');
     expect(t).toContain('Generate recommendations');
+    expect(
+      visibleText(renderToStaticMarkup(<ActionsView data={await loadActions(db)} />)),
+    ).toContain('Sign in to generate recommendations.');
     expect(t).not.toContain('Validate (level 2)');
     expectSound(html);
   });
@@ -183,7 +219,7 @@ describe('actions', () => {
       at: '2026-11-20T10:10:00.000Z',
     });
     const data = await loadActions(db);
-    const html = renderToStaticMarkup(<ActionsView data={data} />);
+    const html = asRole('FINANCE_BUSINESS_PARTNER', <ActionsView data={data} />);
     const t = visibleText(html);
     expect(data.totals).toMatchObject({
       count: 4,
@@ -223,6 +259,27 @@ describe('actions', () => {
   });
 });
 
+describe('cockpit after approvals', () => {
+  it('shows progress and flags work in review', async () => {
+    delete process.env.ANTHROPIC_API_KEY;
+    const html = renderToStaticMarkup(<CockpitView data={await loadCockpit(db)} />);
+    const t = visibleText(html);
+    expect(t).toContain('1 of 4 recommendations authorised');
+    expect(t).toContain('In review');
+    expect(html).toMatch(/aria-valuenow="25"/);
+    expect(t).toContain('3 recommendations awaiting validation.');
+    expect(t).toMatch(/AI-INS-00002\s*:\s*Rationalise discretionary expenditure/);
+    expect(t).toContain('Authorised (level 3)');
+    expectSound(html);
+  });
+  it('reports a configured AI writer from the server environment', async () => {
+    process.env.ANTHROPIC_API_KEY = 'x';
+    const t = visibleText(renderToStaticMarkup(<CockpitView data={await loadCockpit(db)} />));
+    delete process.env.ANTHROPIC_API_KEY;
+    expect(t).toContain('AI writer Configured · token required');
+  });
+});
+
 describe('assistant', () => {
   it('renders the suggested questions and explains what the answers are based on', async () => {
     const html = renderToStaticMarkup(<AssistantView data={await loadAssistant(db, {})} />);
@@ -230,7 +287,7 @@ describe('assistant', () => {
     expect(t).toContain('Why is operating profit below budget?');
     expect(t).toContain('Is the opex overrun recurring?');
     expect(t).toContain('Every number in an answer comes from the calculation engine.');
-    expect(t).toContain('AI wording needs the access token.');
+    expect(t).toContain('AI wording is available to finance roles.');
     expect(html.match(/class="chip"/g)?.length).toBe(6);
     expectSound(html);
   });

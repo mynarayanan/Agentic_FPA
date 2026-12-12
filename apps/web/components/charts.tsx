@@ -1,5 +1,10 @@
 import { crNumber } from '../lib/format';
-import { DEFAULT_FRAME, lineGeometry, waterfallGeometry } from '../lib/chart-geometry';
+import {
+  LINE_FRAME,
+  WATERFALL_FRAME,
+  lineGeometry,
+  waterfallGeometry,
+} from '../lib/chart-geometry';
 import type { Frame, LineSeries, WfItem } from '../lib/chart-geometry';
 
 const FILL: Record<string, string> = {
@@ -13,7 +18,7 @@ const FILL: Record<string, string> = {
 export function Waterfall({
   items,
   title,
-  frame = DEFAULT_FRAME,
+  frame = WATERFALL_FRAME,
 }: {
   items: WfItem[];
   title: string;
@@ -103,7 +108,7 @@ export function LineChart({
   labels,
   title,
   markerAfter,
-  frame = DEFAULT_FRAME,
+  frame = LINE_FRAME,
 }: {
   series: LineSeries[];
   labels: string[];

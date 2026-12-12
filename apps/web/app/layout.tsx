@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
-import { NavLinks } from '../components/NavLinks';
-import { TokenField } from '../components/TokenField';
+import { ENGINE_VERSION } from '@fpa/engine';
+import { AppShell } from '../components/AppShell';
+import { SessionProvider } from '../components/SessionProvider';
 import './globals.css';
 
 export const metadata = {
@@ -12,15 +13,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
       <body>
-        <div className="banner">
-          Proof of concept on synthetic data. Not connected to any financial system.
-        </div>
-        <header className="topbar">
-          <span className="brand">Finance AI Studio</span>
-          <NavLinks />
-          <TokenField />
-        </header>
-        <main>{children}</main>
+        <SessionProvider>
+          <AppShell engineVersion={ENGINE_VERSION}>{children}</AppShell>
+        </SessionProvider>
       </body>
     </html>
   );

@@ -1,3 +1,4 @@
+import type { UserRole } from '@fpa/auth';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { sql } from 'drizzle-orm';
 import { join } from 'node:path';
@@ -34,10 +35,10 @@ beforeEach(async () => {
 });
 
 type Body = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
-const generate = async (requested_by = 'rita') =>
-  generatePayload(db, { period: '2026-11', requested_by }, now);
+const generate = async (requested_by = 'rita', role: UserRole = 'FINANCE_MANAGER') =>
+  generatePayload(db, { period: '2026-11' }, { id: requested_by, role }, now);
 const act = (id: string, type: string, actor_id: string, actor_role: string, extra: Body = {}) =>
-  eventPayload(db, id, { type, actor_id, actor_role, ...extra }, now);
+  eventPayload(db, id, { type, ...extra }, { id: actor_id, role: actor_role as UserRole }, now);
 const idFor = async (action: string): Promise<string> => {
   const list = (await listPayload(db, {})).body as Body;
   return list.recommendations.find((r: Body) => r.action_id === action).id;
@@ -99,19 +100,30 @@ describe('generating recommendations', () => {
     });
     expect(((await listPayload(db, {})).body as Body).count).toBe(4);
   });
-  it('validates input and handles periods without data', async () => {
-    expect((await generatePayload(db, {}, now)).status).toBe(400);
-    expect((await generatePayload(db, { requested_by: 'ai:fpa-agent' }, now)).status).toBe(400);
-    expect((await generatePayload(db, { requested_by: 'rita', period: 'nope' }, now)).status).toBe(
+  it('validates input, handles periods without data, and takes the requester from the session', async () => {
+    const rita = { id: 'rita', role: 'FINANCE_MANAGER' as UserRole };
+    // Identity can no longer be supplied in the body at all.
+    expect((await generatePayload(db, { requested_by: 'someone-else' }, rita, now)).status).toBe(
       400,
     );
-    expect((await generatePayload(db, { requested_by: 'rita', extra: 1 }, now)).status).toBe(400);
-    expect(
-      (await generatePayload(db, { requested_by: 'rita', period: '2027-02' }, now)).status,
-    ).toBe(404);
-    expect(((await generatePayload(db, { requested_by: 'rita' }, now)).body as Body).period).toBe(
-      '2026-11',
-    );
+    expect((await generatePayload(db, { period: 'nope' }, rita, now)).status).toBe(400);
+    expect((await generatePayload(db, { extra: 1 }, rita, now)).status).toBe(400);
+    expect((await generatePayload(db, { period: '2027-02' }, rita, now)).status).toBe(404);
+    const ok = await generatePayload(db, undefined, rita, now);
+    expect((ok.body as Body).period).toBe('2026-11');
+    const list = (await listPayload(db, {})).body as Body;
+    expect(list.recommendations.every((r: Body) => r.requested_by === 'rita')).toBe(true);
+  });
+  it('only finance roles may ask the AI agent to generate, and viewers and administrators may not', async () => {
+    for (const role of ['VIEWER', 'ADMIN'] as UserRole[]) {
+      const r = await generatePayload(db, {}, { id: 'zed', role }, now);
+      expect(r).toMatchObject({ status: 403, body: { code: 'ROLE_NOT_PERMITTED' } });
+    }
+    expect(((await listPayload(db, {})).body as Body).count).toBe(0);
+    for (const role of ['FINANCE_BUSINESS_PARTNER', 'CONTROLLER', 'CFO'] as UserRole[]) {
+      await resetAuditLog(db);
+      expect((await generate('rita', role)).status).toBe(201);
+    }
   });
   it('lists nothing for another period and rejects a malformed one', async () => {
     await generate();
@@ -243,25 +255,46 @@ describe('the three-level approval flow end to end', () => {
     expect(d.events.map((e: Body) => e.revision)).toEqual([1, 1, 2, 2]);
     expect(d.state_matches_log).toBe(true);
   });
-  it('rejects malformed requests and unknown items', async () => {
+  it('rejects malformed requests and unknown items; identity in the body is refused', async () => {
     await generate();
     const id = await idFor('ACT-002');
+    const fm = { id: 'vera', role: 'FINANCE_MANAGER' as UserRole };
     for (const body of [
       {},
-      { type: 'PROPOSE', actor_id: 'vera', actor_role: 'FINANCE_MANAGER' },
-      { type: 'VALIDATE', actor_id: 'x', actor_role: 'FINANCE_MANAGER' },
-      { type: 'VALIDATE', actor_id: 'vera', actor_role: 'WIZARD' },
-      { type: 'VALIDATE', actor_id: 'vera', actor_role: 'FINANCE_MANAGER', amount_inr: 1.5 },
-      { type: 'VALIDATE', actor_id: 'vera', actor_role: 'FINANCE_MANAGER', hack: true },
+      { type: 'PROPOSE' },
+      { type: 'VALIDATE', actor_id: 'vera' },
+      { type: 'VALIDATE', actor_role: 'CFO' },
+      { type: 'VALIDATE', amount_inr: 1.5 },
+      { type: 'VALIDATE', hack: true },
     ]) {
-      expect((await eventPayload(db, id, body, now)).status, JSON.stringify(body)).toBe(400);
+      expect((await eventPayload(db, id, body, fm, now)).status, JSON.stringify(body)).toBe(400);
     }
-    expect((await act(id, 'VALIDATE', 'ai:fpa-agent', 'FINANCE_MANAGER')).status).toBe(400);
-    expect((await act(id, 'VALIDATE', 'vera', 'AI_AGENT')).status).toBe(400);
-    expect((await eventPayload(db, 'bogus', {}, now)).status).toBe(400);
+    expect((await eventPayload(db, 'bogus', {}, fm, now)).status).toBe(400);
     expect((await detailPayload(db, 'bogus')).status).toBe(400);
     expect((await act('AI-INS-99999', 'VALIDATE', 'vera', 'FINANCE_MANAGER')).status).toBe(404);
     expect((await detailPayload(db, 'AI-INS-99999')).status).toBe(404);
+  });
+  it('roles without the capability are refused before the state machine, including administrators', async () => {
+    await generate();
+    const id = await idFor('ACT-002');
+    expect(await act(id, 'VALIDATE', 'zed', 'ADMIN')).toMatchObject({
+      status: 403,
+      body: { code: 'ROLE_NOT_PERMITTED' },
+    });
+    expect(await act(id, 'REJECT', 'zed', 'VIEWER', { justification: WHY })).toMatchObject({
+      status: 403,
+    });
+    expect(
+      await act(id, 'MODIFY', 'zed', 'VIEWER', { justification: WHY, amount_inr: 5 }),
+    ).toMatchObject({ status: 403 });
+    await act(id, 'VALIDATE', 'vera', 'FINANCE_MANAGER');
+    expect(await act(id, 'AUTHORISE', 'zed', 'FINANCE_MANAGER')).toMatchObject({
+      status: 403,
+      body: { code: 'ROLE_NOT_PERMITTED' },
+    });
+    expect(((await detailPayload(db, id)).body as Body).recommendation.status).toBe(
+      'BUSINESS_VALIDATED',
+    );
   });
 });
 

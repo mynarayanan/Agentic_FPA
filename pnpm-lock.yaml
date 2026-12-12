@@ -32,6 +32,9 @@ importers:
       '@fpa/audit':
         specifier: workspace:*
         version: link:../../packages/audit
+      '@fpa/auth':
+        specifier: workspace:*
+        version: link:../../packages/auth
       '@fpa/db':
         specifier: workspace:*
         version: link:../../packages/db
@@ -113,11 +116,33 @@ importers:
         specifier: ^2.1.8
         version: 2.1.9(@types/node@22.20.5)
 
+  packages/auth:
+    dependencies:
+      '@fpa/audit':
+        specifier: workspace:*
+        version: link:../audit
+    devDependencies:
+      '@types/node':
+        specifier: ^22.10.2
+        version: 22.20.5
+      '@vitest/coverage-v8':
+        specifier: ^2.1.8
+        version: 2.1.9(vitest@2.1.9(@types/node@22.20.5))
+      fast-check:
+        specifier: ^3.23.1
+        version: 3.23.2
+      vitest:
+        specifier: ^2.1.8
+        version: 2.1.9(@types/node@22.20.5)
+
   packages/db:
     dependencies:
       '@fpa/audit':
         specifier: workspace:*
         version: link:../audit
+      '@fpa/auth':
+        specifier: workspace:*
+        version: link:../auth
       '@fpa/engine':
         specifier: workspace:*
         version: link:../engine

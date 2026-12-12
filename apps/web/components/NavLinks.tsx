@@ -1,23 +1,41 @@
 'use client';
 
+import { can } from '@fpa/auth/roles';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { Icon } from './Icon';
+import type { IconName } from './Icon';
+import { useSession } from './SessionProvider';
 
-const LINKS = [
-  ['/', 'Cockpit'],
-  ['/variance', 'Variance'],
-  ['/forecast', 'Forecast'],
-  ['/actions', 'Actions'],
-  ['/assistant', 'Assistant'],
-] as const;
+export const SCREENS: ReadonlyArray<{
+  href: string;
+  label: string;
+  title: string;
+  icon: IconName;
+}> = [
+  { href: '/', label: 'Cockpit', title: 'Finance cockpit', icon: 'overview' },
+  { href: '/variance', label: 'Variance', title: 'Variance investigation', icon: 'variance' },
+  { href: '/forecast', label: 'Forecast', title: 'Forecast intelligence', icon: 'forecast' },
+  { href: '/actions', label: 'Actions', title: 'Corrective actions', icon: 'actions' },
+  { href: '/assistant', label: 'Assistant', title: 'Finance assistant', icon: 'assistant' },
+];
+export const ADMIN_SCREEN = {
+  href: '/admin',
+  label: 'Users',
+  title: 'User administration',
+  icon: 'users',
+} as const;
 
 export function NavLinks() {
   const path = usePathname();
+  const { user } = useSession();
+  const items = user && can(user.role, 'manage_users') ? [...SCREENS, ADMIN_SCREEN] : SCREENS;
   return (
     <nav className="nav" aria-label="Main">
-      {LINKS.map(([href, label]) => (
-        <Link key={href} href={href} aria-current={path === href ? 'page' : undefined}>
-          {label}
+      {items.map((s) => (
+        <Link key={s.href} href={s.href} aria-current={path === s.href ? 'page' : undefined}>
+          <Icon name={s.icon} />
+          <span>{s.label}</span>
         </Link>
       ))}
     </nav>

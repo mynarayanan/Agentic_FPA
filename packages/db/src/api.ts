@@ -1,7 +1,9 @@
 import type { Db } from './client';
 import { varianceReport } from './queries';
-import { DEFAULT_CONFIG, ROLES } from '@fpa/audit';
-import type { ErrorCode, Role } from '@fpa/audit';
+import { DEFAULT_CONFIG } from '@fpa/audit';
+import type { ErrorCode } from '@fpa/audit';
+import { can, toApprovalRole } from '@fpa/auth';
+import type { Actor } from './accounts';
 import { z } from 'zod';
 
 export interface ApiResult {
@@ -44,7 +46,6 @@ import {
 } from './recommendations';
 
 const PERIOD = /^\d{4}-(0[1-9]|1[0-2])$/;
-const PERSON = /^[A-Za-z0-9_.@-]{2,64}$/;
 const ID = /^AI-INS-\d{5}$/;
 
 const STATUS_FOR: Record<ErrorCode, number> = {
@@ -61,6 +62,10 @@ const STATUS_FOR: Record<ErrorCode, number> = {
 };
 
 const bad = (message: string): ApiResult => ({ status: 400, body: { error: message } });
+const forbidden = (message: string): ApiResult => ({
+  status: 403,
+  body: { error: message, code: 'ROLE_NOT_PERMITTED' },
+});
 
 /** GET /api/recommendations?period= */
 export async function listPayload(db: Db, query: { period?: string | null }): Promise<ApiResult> {
@@ -84,25 +89,22 @@ export async function listPayload(db: Db, query: { period?: string | null }): Pr
   };
 }
 
-/** POST /api/recommendations/generate  { period?, requested_by } */
+/** POST /api/recommendations/generate  { period? }. The requester is the signed-in user. */
 export async function generatePayload(
   db: Db,
   body: unknown,
+  actor: Actor,
   now: () => string,
 ): Promise<ApiResult> {
+  if (!can(actor.role, 'generate'))
+    return forbidden('your role cannot ask the AI agent to generate recommendations');
   const parsed = z
-    .object({ period: z.string().regex(PERIOD).optional(), requested_by: z.string().regex(PERSON) })
+    .object({ period: z.string().regex(PERIOD).optional() })
     .strict()
-    .safeParse(body);
-  if (!parsed.success) return bad('body must be { period?: "2026-11", requested_by: "<your id>" }');
-  if (parsed.data.requested_by.startsWith('ai:'))
-    return bad('requested_by must be a human user id');
+    .safeParse(body ?? {});
+  if (!parsed.success) return bad('body must be { period?: "2026-11" }');
   const period = parsed.data.period ?? '2026-11';
-  const result = await generateRecommendations(db, {
-    period,
-    requestedBy: parsed.data.requested_by,
-    now: now(),
-  });
+  const result = await generateRecommendations(db, { period, requestedBy: actor.id, now: now() });
   if (!result)
     return { status: 404, body: { error: `no actual and budget data for period ${period}` } };
   return {
@@ -135,31 +137,37 @@ export async function detailPayload(db: Db, id: string): Promise<ApiResult> {
 const eventBody = z
   .object({
     type: z.enum(['VALIDATE', 'AUTHORISE', 'REJECT', 'MODIFY']),
-    actor_id: z.string().regex(PERSON),
-    actor_role: z.enum(ROLES as [Role, ...Role[]]),
     justification: z.string().max(2000).optional(),
     amount_inr: z.number().int().nonnegative().optional(),
   })
   .strict();
 
-/** POST /api/recommendations/:id/events  { type, actor_id, actor_role, justification?, amount_inr? } */
+const CAPABILITY_FOR = {
+  VALIDATE: 'validate',
+  AUTHORISE: 'authorise',
+  REJECT: 'reject',
+  MODIFY: 'modify',
+} as const;
+
+/** POST /api/recommendations/:id/events  { type, justification?, amount_inr? }. Who is acting comes from the session, never from the body. */
 export async function eventPayload(
   db: Db,
   id: string,
   body: unknown,
+  actor: Actor,
   now: () => string,
 ): Promise<ApiResult> {
   if (!ID.test(id)) return bad('id must look like AI-INS-00001');
   const p = eventBody.safeParse(body);
   if (!p.success)
     return bad(
-      'body must be { type: VALIDATE|AUTHORISE|REJECT|MODIFY, actor_id, actor_role, justification?, amount_inr? }',
+      'body must be { type: VALIDATE|AUTHORISE|REJECT|MODIFY, justification?, amount_inr? }',
     );
-  if (p.data.actor_role === 'AI_AGENT' || p.data.actor_id.startsWith('ai:'))
-    return bad('the AI agent cannot take approval actions');
+  if (!can(actor.role, CAPABILITY_FOR[p.data.type]))
+    return forbidden(`your role cannot ${p.data.type.toLowerCase()} a recommendation`);
   const r = await recordEvent(db, id, {
     type: p.data.type,
-    actor: { id: p.data.actor_id, role: p.data.actor_role },
+    actor: { id: actor.id, role: toApprovalRole(actor.role) },
     at: now(),
     justification: p.data.justification,
     amount_inr: p.data.amount_inr,

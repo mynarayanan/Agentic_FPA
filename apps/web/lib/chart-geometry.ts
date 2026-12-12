@@ -173,3 +173,21 @@ export function lineGeometry(
     xAt,
   };
 }
+
+/** Frames sized to where the charts are shown, so text renders at its real size instead of being scaled down. */
+export const WATERFALL_FRAME: Frame = {
+  width: 480,
+  height: 300,
+  left: 44,
+  right: 10,
+  top: 22,
+  bottom: 46,
+};
+export const LINE_FRAME: Frame = {
+  width: 960,
+  height: 320,
+  left: 52,
+  right: 16,
+  top: 18,
+  bottom: 40,
+};

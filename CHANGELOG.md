@@ -2,6 +2,23 @@
 
 ## [Unreleased]
 
+### Sprint 7 - authentication and permissions
+
+- `@fpa/auth`: scrypt password hashing, password policy, hashed session tokens with idle and absolute expiry, per-account lockout (attempts during a lock do not extend it), role capabilities, cookie, safe-redirect and same-origin (CSRF) helpers.
+- Accounts, sessions and an append-only security log (migrations 0003, 0004). Sign-in gives one generic failure message and equalised timing for unknown, inactive, locked and wrong-password cases; attempted usernames are never logged.
+- Approval endpoints take the actor from the session; a body naming an actor is refused. Roles gate generate, validate, authorise, reject, modify, AI wording and user management. Administrators hold no approval authority.
+- Every screen and API except `/login` and `/api/health` requires sign-in; writes also require same-origin JSON.
+- New screens: sign-in, change password (forced after a temporary password), Users administration with the security log. Safeguards: no self-demotion, never remove the last administrator.
+- Removed the shared `API_WRITE_TOKEN` and the token field. `pnpm auth:create-user` creates accounts; `pnpm dev:db` seeds one demo account per role.
+- Security headers on every response.
+
+### UI restyle
+
+- New application shell modelled on the Integration Centre reference: navy sidebar with icon navigation, white header with breadcrumb label and demo marker, card-based canvas.
+- Cockpit: numbered "what to look at first" list beside a readiness card (approvals progress bar, data, forecast reconciliation, audit log, AI writer status).
+- KPI cards gain icons; section headings gain small-caps labels; charts are drawn at their displayed size so their text is legible; bridge charts sit beside their tables.
+- Tests for the shell, the new components and the readiness card (67 web tests).
+
 ### Sprint 6 - the five screens
 
 - Screens: cockpit, variance investigation, forecast intelligence, corrective actions, finance assistant (`docs/ui.md`).

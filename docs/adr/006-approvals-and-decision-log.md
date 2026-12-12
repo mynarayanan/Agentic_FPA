@@ -10,6 +10,6 @@ Decision:
 4. Postgres triggers block UPDATE, DELETE and TRUNCATE on `approval_event`, so history cannot be silently rewritten even by direct SQL.
 5. Audit tables hold plain-text references to reference data (no foreign keys), so reloading reference data can never orphan or cascade-delete history.
 6. Writes happen in one transaction with a row lock on the recommendation: replay, validate, append, update.
-7. Write endpoints are disabled unless `API_WRITE_TOKEN` is set and require a bearer token.
+7. Write endpoints require a signed-in user with the right role (ADR-008); the actor is taken from the session.
 
 Consequences: Approvals are tamper-evident, not tamper-proof: someone with full database ownership could rewrite the entire chain consistently (assumption A25). Identity is asserted by the caller, not authenticated (A19), so segregation of duties is only as strong as the identity layer that will replace it.

@@ -1,9 +1,12 @@
 import { detailPayload } from '@fpa/db';
 import { getDb, noDb } from '../../../../lib/db';
+import { authenticate, isResponse } from '../../../../lib/session';
 
 export const dynamic = 'force-dynamic';
 
-export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> }) {
+export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }) {
+  const s = await authenticate(req, { cap: 'view' });
+  if (isResponse(s)) return s;
   const db = getDb();
   if (!db) return noDb();
   try {

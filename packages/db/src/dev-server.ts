@@ -14,6 +14,7 @@ import { PGLiteSocketServer } from '@electric-sql/pglite-socket';
 import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
 import type { Db } from './client';
+import { createUser } from './accounts';
 import { loadTables } from './loader';
 import { MIGRATIONS_DIR, readFixtures } from './node';
 
@@ -26,6 +27,35 @@ await migrate(db, { migrationsFolder: MIGRATIONS_DIR });
 const counts = await loadTables(db as unknown as Db, readFixtures(dataDir));
 console.log(
   `Loaded ${Object.values(counts).reduce((a, b) => a + b, 0)} rows into ${Object.keys(counts).length} tables.`,
+);
+
+// Demo accounts, one per role. Dev database only: the password is deliberately public.
+const DEMO_PASSWORD = 'demo-password-2026';
+const DEMO_USERS: Array<[string, string, string]> = [
+  ['rita', 'Rita Menon', 'FINANCE_MANAGER'],
+  ['vera', 'Vera Shah', 'FINANCE_BUSINESS_PARTNER'],
+  ['carl', 'Carl Dsouza', 'CONTROLLER'],
+  ['cleo', 'Cleo Fernandes', 'CFO'],
+  ['viv', 'Viv Iyer', 'VIEWER'],
+  ['ada', 'Ada Admin', 'ADMIN'],
+];
+for (const [id, display_name, role] of DEMO_USERS) {
+  const r = await createUser(
+    db as unknown as Db,
+    {
+      id,
+      display_name,
+      role,
+      password: DEMO_PASSWORD,
+      must_change_password: false,
+      created_by: 'dev-server',
+    },
+    new Date().toISOString(),
+  );
+  if (!r.ok) throw new Error(`could not create demo user ${id}: ${r.message}`);
+}
+console.log(
+  `Demo accounts (password ${DEMO_PASSWORD}): ${DEMO_USERS.map(([id, , role]) => `${id}=${role}`).join(', ')}`,
 );
 
 const server = new PGLiteSocketServer({ db: client, port, host: '127.0.0.1' });

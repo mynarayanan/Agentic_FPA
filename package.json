@@ -24,7 +24,8 @@
     "db:load": "pnpm --filter @fpa/db cli load --yes",
     "db:verify": "pnpm --filter @fpa/db cli verify",
     "eval:live": "pnpm --filter @fpa/narrative eval:live",
-    "dev:db": "pnpm --filter @fpa/db dev-db"
+    "dev:db": "pnpm --filter @fpa/db dev-db",
+    "auth:create-user": "pnpm --filter @fpa/db cli create-user"
   },
   "devDependencies": {
     "@eslint/js": "^9.17.0",
