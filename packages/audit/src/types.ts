@@ -18,11 +18,6 @@ export const ROLES: readonly Role[] = [
 
 /** Level 1 = PROPOSED (AI insight), level 2 = BUSINESS_VALIDATED, level 3 = AUTHORISED. */
 export type Status = 'PROPOSED' | 'BUSINESS_VALIDATED' | 'AUTHORISED' | 'REJECTED';
-export const APPROVAL_LEVELS: readonly Exclude<Status, 'REJECTED'>[] = [
-  'PROPOSED',
-  'BUSINESS_VALIDATED',
-  'AUTHORISED',
-];
 export const TERMINAL: readonly Status[] = ['AUTHORISED', 'REJECTED'];
 
 export type EventType = 'PROPOSE' | 'VALIDATE' | 'AUTHORISE' | 'REJECT' | 'MODIFY';
