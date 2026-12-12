@@ -13,9 +13,12 @@ const MAX_PARAMS = 30_000;
  * Replace the contents of all 19 tables inside ONE transaction: truncate, then insert in dependency
  * order. Any failure (FK, type, duplicate key) rolls everything back, leaving the previous data intact.
  */
-export async function loadTables(db: Db, data: TableData): Promise<Record<TableName, number>> {
+export type Tx = Parameters<Parameters<Db['transaction']>[0]>[0];
+
+/** Truncate and refill every table. Must run inside a transaction. */
+export async function replaceAll(tx: Tx, data: TableData): Promise<Record<TableName, number>> {
   const counts = {} as Record<TableName, number>;
-  await db.transaction(async (tx) => {
+  {
     await tx.execute(sql.raw(`TRUNCATE TABLE ${LOAD_ORDER.join(', ')} RESTART IDENTITY CASCADE`));
     for (const name of LOAD_ORDER) {
       const table = TABLES[name];
@@ -29,6 +32,10 @@ export async function loadTables(db: Db, data: TableData): Promise<Record<TableN
       }
       counts[name] = rows.length;
     }
-  });
+  }
   return counts;
+}
+
+export async function loadTables(db: Db, data: TableData): Promise<Record<TableName, number>> {
+  return db.transaction((tx) => replaceAll(tx, data));
 }

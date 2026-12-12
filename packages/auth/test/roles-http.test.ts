@@ -22,6 +22,7 @@ describe('role capabilities', () => {
     expect(who('authorise')).toEqual(['CONTROLLER', 'CFO']);
     expect(who('validate')).toEqual(['FINANCE_BUSINESS_PARTNER', 'FINANCE_MANAGER']);
     expect(who('manage_users')).toEqual(['ADMIN']);
+    expect(who('load_data')).toEqual(['FINANCE_MANAGER', 'CONTROLLER', 'CFO', 'ADMIN']);
   });
   it('administrators hold no approval authority at all, and viewers can only look', () => {
     for (const cap of ['generate', 'validate', 'authorise', 'reject', 'modify', 'use_ai'] as const)

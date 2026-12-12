@@ -42,7 +42,6 @@ export function Evidence({ answer, facts }: { answer: NarrativeResult; facts: Fa
               Value
             </th>
             <th scope="col">Basis</th>
-            <th scope="col">Calculation</th>
           </tr>
         </thead>
         <tbody>
@@ -51,7 +50,6 @@ export function Evidence({ answer, facts }: { answer: NarrativeResult; facts: Fa
               <th scope="row">{f.label}</th>
               <td className="num">{fmtFact(f)}</td>
               <td>{f.basis === 'CONFIRMED' ? 'Ledger fact' : 'Calculated'}</td>
-              <td>{f.calc_ref}</td>
             </tr>
           ))}
         </tbody>

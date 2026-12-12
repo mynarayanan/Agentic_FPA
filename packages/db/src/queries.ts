@@ -77,7 +77,7 @@ export async function fetchNames(db: Db): Promise<Names> {
 /** Actual vs budget for one period (optionally one entity), computed by the deterministic engine. Null if there is no data. */
 export async function varianceReport(
   db: Db,
-  opts: { period: string; entity?: string },
+  opts: { period: string; entity?: string; actualOverrides?: Record<string, number> },
 ): Promise<VarianceReport | null> {
   const [actualGl, budgetGl, accounts, names] = await Promise.all([
     fetchGl(db, ACTUAL_VERSION, opts.period, opts.entity),
@@ -101,5 +101,6 @@ export async function varianceReport(
     actualLines,
     budgetLines,
     names,
+    actualOverrides: opts.actualOverrides,
   });
 }

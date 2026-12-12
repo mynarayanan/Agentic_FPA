@@ -94,10 +94,7 @@ export function NarrativePanel({
         </p>
       )}
       <p className="provenance">
-        Every figure comes from the calculation engine (
-        {[...new Set([n.headline, ...n.statements].flatMap((s) => s.calc_refs))].join(', ') ||
-          'no figures cited'}
-        ). The AI chooses words, never numbers.
+        Every figure comes from the finance engine. The AI chooses words, never numbers.
       </p>
     </div>
   );

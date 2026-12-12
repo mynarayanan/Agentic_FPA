@@ -18,6 +18,8 @@ import { POST as approve } from '../app/api/recommendations/[id]/events/route';
 import { POST as generate } from '../app/api/recommendations/generate/route';
 import { GET as scenario } from '../app/api/scenario/route';
 import { GET as variance } from '../app/api/variance/route';
+import { POST as dataImport } from '../app/api/data/import/route';
+import { GET as dataTemplate } from '../app/api/data/template/[table]/route';
 
 const saved = process.env.DATABASE_URL;
 afterEach(() => {
@@ -45,6 +47,7 @@ describe('every data route refuses anonymous callers (no cookie), before touchin
     ['me', () => me(get())],
     ['admin users', () => adminUsers(get())],
     ['admin events', () => adminEvents(get())],
+    ['data template', () => dataTemplate(get(), { params: Promise.resolve({ table: 'dim_bu' }) })],
   ];
   for (const [name, call] of reads) {
     it(name, async () => {
@@ -56,6 +59,7 @@ describe('every data route refuses anonymous callers (no cookie), before touchin
   }
   const writes: Array<[string, () => Promise<Response>]> = [
     ['generate', () => generate(post(JSON_HEADERS))],
+    ['data import', () => dataImport(post(JSON_HEADERS, { dryRun: true, files: [] }))],
     ['approve', () => approve(post(JSON_HEADERS, { type: 'VALIDATE' }), ctx)],
     ['assistant', () => assistant(post(JSON_HEADERS, { question: 'why?' }))],
     ['change password', () => password(post(JSON_HEADERS))],

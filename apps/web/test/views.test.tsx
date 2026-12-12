@@ -103,12 +103,22 @@ describe('variance', () => {
   it('shows the P&L, the bridge that sums to -8 Cr, drivers and the recurring trend', async () => {
     const html = renderToStaticMarkup(<VarianceView data={await loadVariance(db, {})} />);
     const t = visibleText(html);
-    expect(t).toMatch(/Revenue ₹100\.00 Cr ₹92\.00 Cr -₹8\.00 Cr -8\.00% Adverse/);
-    expect(t).toMatch(/Other operating costs ₹50\.00 Cr ₹45\.00 Cr -₹5\.00 Cr -10\.00% Favourable/);
+    expect(t).toMatch(/Revenue \(\d+\) ₹100\.00 Cr ₹92\.00 Cr -₹8\.00 Cr -8\.00% Adverse/);
+    expect(html).toMatch(
+      /aria-expanded="false"[^>]*aria-label="Expand Revenue"|aria-label="Expand Revenue"[^>]*aria-expanded="false"/,
+    );
+    expect(t).toMatch(
+      /Other operating costs \(\d+\) ₹50\.00 Cr ₹45\.00 Cr -₹5\.00 Cr -10\.00% Favourable/,
+    );
+    expect(t).toMatch(/Operating profit ₹15\.00 Cr ₹8\.00 Cr -₹7\.00 Cr/);
+    expect(t).toContain('Edit actuals to test an idea');
     expect(t).toMatch(/Timing -₹1\.00 Cr/);
     expect(t).toMatch(/Price -₹2\.00 Cr/);
     expect(t).toMatch(/Total -₹8\.00 Cr Equals actual minus budget exactly/);
-    expect(t).toContain('Industrial Equipment');
+    // entity, then business unit: three entities to expand, a group total underneath
+    for (const e of ['India Manufacturing', 'Europe Manufacturing']) expect(t).toContain(e);
+    expect(t).toMatch(/Group\s+(?:[+-]₹[\d.]+ Cr\s+){4}/);
+    expect(t).not.toContain('Delivered units versus budget, by business unit');
     expect(t).toContain('Consulting & Professional Fees (6300)');
     expect(t).toMatch(/Travel .* \+40\.00%/);
     expect(html).toContain('id="trend"');
@@ -164,8 +174,11 @@ describe('forecast', () => {
     expect(t).toContain('Pipeline conversion lowered to historical average');
     expect(t).toContain('forecast →');
     expect(t).toContain('EBITDA proxy');
-    expect(t).toMatch(/Sales volume -5%/);
-    expect(t).toMatch(/Raw material cost \+3%/);
+    expect(html).toMatch(
+      /aria-label="Sales volume[^"]*"[^>]*value="-5"|value="-5"[^>]*aria-label="Sales volume/,
+    );
+    expect(t).toContain('Sales volume');
+    expect(t).toContain('Raw material cost');
     expectSound(html);
   });
   it('draws four series and a bridge with five bars', async () => {
@@ -230,7 +243,7 @@ describe('actions', () => {
     expect(t).toMatch(/Headline potential ₹14\.30 Cr/);
     expect(t).toMatch(/Net in-year profit ₹3\.50 Cr/);
     expect(t).toMatch(/Share of the profit gap closed 50\.00% Gap ₹7\.00 Cr/);
-    expect(t).toContain('AI-INS-00002');
+    expect(t).toContain('2. Rationalise discretionary expenditure');
     expect(t).toContain('Authorised (level 3)');
     expect(t).toMatch(/Proposed \(level 1\)/);
     expect(t).toContain('No further actions: this item is authorised.');
@@ -240,7 +253,7 @@ describe('actions', () => {
     expect(t).toContain(
       'Confirmed orders pushed past the financial year end: ₹15.00 Cr, 3 items (fact_order_book)',
     );
-    expect(t).toContain('Overlaps ACT-001');
+    expect(t).toContain('Overlaps another action');
     expect((html.match(/Validate \(level 2\)/g) ?? []).length).toBe(3);
     expect((html.match(/Authorise \(level 3\)/g) ?? []).length).toBe(0);
     expectSound(html);
@@ -268,7 +281,7 @@ describe('cockpit after approvals', () => {
     expect(t).toContain('In review');
     expect(html).toMatch(/aria-valuenow="25"/);
     expect(t).toContain('3 recommendations awaiting validation.');
-    expect(t).toMatch(/AI-INS-00002\s*:\s*Rationalise discretionary expenditure/);
+    expect(t).toMatch(/2\.\s*Rationalise discretionary expenditure/);
     expect(t).toContain('Authorised (level 3)');
     expectSound(html);
   });

@@ -1,5 +1,6 @@
 import type { Db } from './client';
 import { varianceReport } from './queries';
+import type { VarianceReport } from '@fpa/engine';
 import { DEFAULT_CONFIG } from '@fpa/audit';
 import type { ErrorCode } from '@fpa/audit';
 import { can, toApprovalRole } from '@fpa/auth';
@@ -233,4 +234,47 @@ export async function scenarioPayload(
       },
     ),
   };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Editable P&L what-if: change account actuals, see the lines and profit recomputed by the engine.
+// Nothing is stored. The same figures feed the (optional) AI wording of the impact.
+// ---------------------------------------------------------------------------------------------
+const whatIfBody = z.object({
+  period: z.string().regex(PERIOD),
+  entity: z
+    .string()
+    .regex(/^E-[A-Z]{2}$/)
+    .nullish(),
+  overrides: z.record(z.string().regex(/^\d{3,6}$/), z.number().int().safe()),
+});
+export interface WhatIfResult {
+  before: VarianceReport;
+  after: VarianceReport;
+  changed: Array<{ account_id: string; name: string | null; before: number; after: number }>;
+}
+export async function pnlWhatIfPayload(db: Db, body: unknown): Promise<ApiResult> {
+  const p = whatIfBody.safeParse(body);
+  if (!p.success)
+    return {
+      status: 400,
+      body: { error: 'send { period, entity?, overrides: { accountId: rupees } }' },
+    };
+  const ids = Object.keys(p.data.overrides);
+  if (ids.length > 20)
+    return { status: 400, body: { error: 'change at most 20 accounts at once' } };
+  const opts = { period: p.data.period, entity: p.data.entity ?? undefined };
+  const before = await varianceReport(db, opts);
+  if (!before) return { status: 404, body: { error: 'no actual and budget data for that period' } };
+  for (const id of ids)
+    if (!before.accounts.some((a) => a.account_id === id))
+      return { status: 400, body: { error: `account ${id} has no figures in this view` } };
+  const after = await varianceReport(db, { ...opts, actualOverrides: p.data.overrides });
+  if (!after) return { status: 404, body: { error: 'no data' } };
+  const changed = ids.map((id) => {
+    const a = before.accounts.find((x) => x.account_id === id)!;
+    return { account_id: id, name: a.name ?? null, before: a.actual, after: p.data.overrides[id]! };
+  });
+  const result: WhatIfResult = { before, after, changed };
+  return { status: 200, body: result };
 }

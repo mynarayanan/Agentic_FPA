@@ -105,6 +105,16 @@ export async function verifyLoad(db: Db, exp: Expected): Promise<Check[]> {
     );
   }
 
+  checks.push(...(await reconciliationChecks(db)));
+  return checks;
+}
+
+/** Cross-table reconciliations that must hold for any consistent load (each expects zero mismatches). */
+export async function reconciliationChecks(db: Db): Promise<Check[]> {
+  const checks: Check[] = [];
+  const add = (name: string, expected: number, actual: number): void => {
+    checks.push({ name, expected, actual, ok: expected === actual });
+  };
   const zero = (name: string, q: SQL): Promise<void> => scalar(db, q).then((n) => add(name, 0, n));
   await zero(
     'every forecast-bridge cell equals the GL difference between forecast versions (mismatches)',

@@ -26,10 +26,21 @@ export const ADMIN_SCREEN = {
   icon: 'users',
 } as const;
 
+export const DATA_SCREEN = {
+  href: '/data',
+  label: 'Data',
+  title: 'Load data',
+  icon: 'data',
+} as const;
+
 export function NavLinks() {
   const path = usePathname();
   const { user } = useSession();
-  const items = user && can(user.role, 'manage_users') ? [...SCREENS, ADMIN_SCREEN] : SCREENS;
+  const items = [
+    ...SCREENS,
+    ...(user && can(user.role, 'load_data') ? [DATA_SCREEN] : []),
+    ...(user && can(user.role, 'manage_users') ? [ADMIN_SCREEN] : []),
+  ];
   return (
     <nav className="nav" aria-label="Main">
       {items.map((s) => (

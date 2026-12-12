@@ -9,3 +9,4 @@ export * from './pnl';
 export * from './registry';
 export * from './report';
 export const ENGINE_VERSION = '0.5.0';
+export * from './hierarchy';

@@ -162,10 +162,22 @@ export function ScenarioPanel({
             value={s[c.key]}
             onChange={(e) => setS({ ...s, [c.key]: Number(e.target.value) })}
           />
-          <output htmlFor={`sc-${c.key}`}>
-            {s[c.key] > 0 ? '+' : ''}
-            {s[c.key]}%
-          </output>
+          <span className="slider-num">
+            <input
+              type="number"
+              aria-label={`${c.label}, percent (type a value)`}
+              min={c.min}
+              max={c.max}
+              step={1}
+              value={s[c.key]}
+              onChange={(e) => {
+                const n = Math.round(Number(e.target.value));
+                if (Number.isFinite(n))
+                  setS({ ...s, [c.key]: Math.max(c.min, Math.min(c.max, n)) });
+              }}
+            />
+            %
+          </span>
         </div>
       ))}
       <p>

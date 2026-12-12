@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Data screen: templates, current-data export, validated all-or-nothing upload (add or update, or replace), reconciliation warnings, `DATA_LOAD` log entries, new `load_data` capability.
+- Cockpit: coloured icons, a list of favourable items; numbered recommendations; internal reference codes removed from people-facing text.
+- Variance: P&L as an expandable tree with editable account actuals (engine recalculation, optional guarded explanation), entity then business unit table, cost accounts top five with show-all; duplicate explanation removed. Forecast: numeric box beside each what-if slider.
+
 ## [Unreleased]
 
 ### Sprint 7 - authentication and permissions

@@ -10,6 +10,17 @@ export function fmtCr(rupees: number, opts: { signed?: boolean; abs?: boolean } 
   return `${sign}₹${mag} Cr`;
 }
 
+/**
+ * Typed crore text ("12", "-3.5", "0.07") to whole rupees, by string maths so no float rounding is involved.
+ * Null for anything that is not a plain number with at most two decimals.
+ */
+export function parseCrore(text: string): number | null {
+  const m = /^\s*(-?)(\d{1,9})(?:\.(\d{1,2}))?\s*$/.exec(text);
+  if (!m) return null;
+  const hundredths = Number(m[2]) * 100 + Number((m[3] ?? '').padEnd(2, '0'));
+  return (m[1] ? -1 : 1) * hundredths * (CRORE / 100) || 0;
+}
+
 /** Basis points as a percentage with two decimals. */
 export function fmtBps(bps: number | null, opts: { signed?: boolean; abs?: boolean } = {}): string {
   if (bps === null) return 'n/a';

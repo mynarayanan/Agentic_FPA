@@ -1,27 +1,20 @@
 import type { VarianceData } from '../lib/loaders';
-import { fmtBps, fmtCr, monthLabel, monthShort, tone } from '../lib/format';
+import { fmtBps, fmtCr, monthLabel, monthShort } from '../lib/format';
+import { bridgeHierarchy } from '@fpa/engine';
+import { BridgeTree } from './BridgeTree';
+import { CostAccounts } from './CostAccounts';
 import { PeriodEntityForm } from './Controls';
-import { NarrativePanel } from './NarrativePanel';
+import { PnlTree } from './PnlTree';
 import { Sparkline, Waterfall } from './charts';
-import { Badge, Provenance, Section, PageHeader } from './ui';
-
-const verdict = (v: number, kind: 'income' | 'cost'): string =>
-  v === 0 ? 'On budget' : (kind === 'income') === v > 0 ? 'Favourable' : 'Adverse';
+import { Provenance, Section, PageHeader } from './ui';
 
 export function VarianceView({ data }: { data: VarianceData }) {
   const { report, controls } = data;
-  const p = report.pnl;
   const nm = report.names;
   const b = report.revenue_bridge;
   const entityName = data.entity
     ? (nm?.entities[data.entity] ?? data.entity)
     : 'Group (all entities)';
-  const rows = [
-    { label: 'Revenue', t: p.revenue, kind: 'income' as const },
-    { label: 'Other operating costs', t: p.otherOperatingCosts, kind: 'cost' as const },
-    { label: 'Operating expenses', t: p.opex, kind: 'cost' as const },
-    { label: 'Operating profit', t: p.operatingProfit, kind: 'income' as const },
-  ];
   return (
     <>
       <PageHeader eyebrow="Finance / Variance" title="Variance investigation">
@@ -35,49 +28,7 @@ export function VarianceView({ data }: { data: VarianceData }) {
       />
 
       <Section eyebrow="Actual vs budget" title="Profit and loss">
-        <div className="table-wrap">
-          <table>
-            <caption className="visually-hidden">Budget, actual and variance by line</caption>
-            <thead>
-              <tr>
-                <th scope="col">Line</th>
-                <th scope="col" className="num">
-                  Budget
-                </th>
-                <th scope="col" className="num">
-                  Actual
-                </th>
-                <th scope="col" className="num">
-                  Variance
-                </th>
-                <th scope="col" className="num">
-                  % of budget
-                </th>
-                <th scope="col">Verdict</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map(({ label, t, kind }) => (
-                <tr key={label}>
-                  <th scope="row">{label}</th>
-                  <td className="num">{fmtCr(t.budget)}</td>
-                  <td className="num">{fmtCr(t.actual)}</td>
-                  <td className={`num ${tone(t.variance, kind)}`}>
-                    {fmtCr(t.variance, { signed: true })}
-                  </td>
-                  <td className="num">{fmtBps(t.variance_bps, { signed: true })}</td>
-                  <td>
-                    <Badge tone={tone(t.variance, kind)}>{verdict(t.variance, kind)}</Badge>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </Section>
-
-      <Section eyebrow="What happened" title="Explanation">
-        <NarrativePanel initial={data.narrative} period={data.period} entity={data.entity} />
+        <PnlTree report={report} />
       </Section>
 
       {b ? (
@@ -138,84 +89,16 @@ export function VarianceView({ data }: { data: VarianceData }) {
                   </tbody>
                 </table>
               </div>
-              <h3>Delivered units versus budget, by business unit</h3>
-              <div className="table-wrap">
-                <table>
-                  <caption className="visually-hidden">
-                    Delivered units versus budget and volume and mix effect, by business unit
-                  </caption>
-                  <thead>
-                    <tr>
-                      <th scope="col">Business unit</th>
-                      <th scope="col" className="num">
-                        Units
-                      </th>
-                      <th scope="col" className="num">
-                        Volume
-                      </th>
-                      <th scope="col" className="num">
-                        Mix
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {b.byBu.map((x) => (
-                      <tr key={x.bu_id}>
-                        <th scope="row">{nm?.bus[x.bu_id] ?? x.bu_id}</th>
-                        <td className="num">{fmtBps(x.unit_change_bps, { signed: true })}</td>
-                        <td className="num">{fmtCr(x.volume, { signed: true })}</td>
-                        <td className="num">{fmtCr(x.mix, { signed: true })}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
             </div>
           </div>
-          <h3>Where it happened: entity and business unit</h3>
-          <div className="table-wrap">
-            <table>
-              <caption className="visually-hidden">
-                Revenue variance by entity and business unit
-              </caption>
-              <thead>
-                <tr>
-                  <th scope="col">Entity</th>
-                  <th scope="col">Business unit</th>
-                  <th scope="col" className="num">
-                    Timing
-                  </th>
-                  <th scope="col" className="num">
-                    Price
-                  </th>
-                  <th scope="col" className="num">
-                    Volume
-                  </th>
-                  <th scope="col" className="num">
-                    Mix
-                  </th>
-                  <th scope="col" className="num">
-                    Total
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {b.cells
-                  .filter((c) => c.total !== 0)
-                  .map((c) => (
-                    <tr key={`${c.entity_id}${c.bu_id}`}>
-                      <th scope="row">{nm?.entities[c.entity_id] ?? c.entity_id}</th>
-                      <td>{nm?.bus[c.bu_id] ?? c.bu_id}</td>
-                      <td className="num">{fmtCr(c.timing, { signed: true })}</td>
-                      <td className="num">{fmtCr(c.price, { signed: true })}</td>
-                      <td className="num">{fmtCr(c.volume, { signed: true })}</td>
-                      <td className="num">{fmtCr(c.mix, { signed: true })}</td>
-                      <td className="num">{fmtCr(c.total, { signed: true })}</td>
-                    </tr>
-                  ))}
-              </tbody>
-            </table>
-          </div>
+          <h3>Where it happened: entity, then business unit</h3>
+          <BridgeTree
+            tree={bridgeHierarchy(b.cells)}
+            entities={nm?.entities ?? {}}
+            bus={nm?.bus ?? {}}
+            totals={b}
+            single={!!data.entity}
+          />
         </Section>
       ) : (
         <p className="muted">
@@ -225,49 +108,7 @@ export function VarianceView({ data }: { data: VarianceData }) {
       )}
 
       <Section eyebrow="Cost accounts" title="Cost accounts versus budget">
-        <div className="table-wrap">
-          <table>
-            <caption className="visually-hidden">Variance by cost account, largest first</caption>
-            <thead>
-              <tr>
-                <th scope="col">Account</th>
-                <th scope="col" className="num">
-                  Budget
-                </th>
-                <th scope="col" className="num">
-                  Actual
-                </th>
-                <th scope="col" className="num">
-                  Variance
-                </th>
-                <th scope="col" className="num">
-                  % of budget
-                </th>
-                <th scope="col">Verdict</th>
-              </tr>
-            </thead>
-            <tbody>
-              {report.accounts
-                .filter((a) => a.type !== 'REVENUE')
-                .map((a) => (
-                  <tr key={a.account_id}>
-                    <th scope="row">
-                      {a.name ?? a.account_id} <span className="muted">({a.account_id})</span>
-                    </th>
-                    <td className="num">{fmtCr(a.budget)}</td>
-                    <td className="num">{fmtCr(a.actual)}</td>
-                    <td className={`num ${tone(a.variance, 'cost')}`}>
-                      {fmtCr(a.variance, { signed: true })}
-                    </td>
-                    <td className="num">{fmtBps(a.variance_bps, { signed: true })}</td>
-                    <td>
-                      <Badge tone={tone(a.variance, 'cost')}>{verdict(a.variance, 'cost')}</Badge>
-                    </td>
-                  </tr>
-                ))}
-            </tbody>
-          </table>
-        </div>
+        <CostAccounts accounts={report.accounts.filter((a) => a.type !== 'REVENUE')} />
       </Section>
 
       <Section

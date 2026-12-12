@@ -40,3 +40,10 @@ The dev database is rebuilt on every start. `PG_POOL_MAX=1` is needed because th
 Every screen and API (except `/api/health` and `/login`) requires an account. `pnpm dev:db` creates demo accounts with the public password `demo-password-2026`: `rita` (finance manager), `vera` (finance business partner), `carl` (controller), `cleo` (CFO), `viv` (viewer) and `ada` (administrator). On a deployed database, create the first administrator with `pnpm auth:create-user`, then add people from the Users screen. See `docs/runbook-auth.md`.
 
 What each role sees follows the permission table in `docs/runbook-auth.md`. The screens only _offer_ what a role may do; the server checks every action again.
+
+## Variance screen: hierarchy and editing
+
+- **Profit and loss** is a tree: each line opens into its accounts (Expand all / Collapse all). Parents are the engine's totals; the accounts under them add up to the line.
+- **Edit actuals to test an idea** turns each account's actual into a box (in crore). Changes are sent to `POST /api/pnl-whatif`, the engine recomputes the lines and operating profit, and a table shows exactly what changed. _Explain this in words_ produces the usual guarded narrative for the edited P&L (AI-written for roles allowed to use AI, rule-based otherwise). Nothing is saved.
+- **Where it happened** is entity then business unit (units versus budget, timing, price, volume, mix, total) with a group total underneath.
+- **Cost accounts** show the five largest variances and a button for the rest.

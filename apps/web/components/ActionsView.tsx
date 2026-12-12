@@ -21,6 +21,15 @@ interface Assessment {
 const tone = (s: string) =>
   (s === 'AUTHORISED' ? 'good' : s === 'REJECTED' ? 'bad' : 'info') as 'good' | 'bad' | 'info';
 
+/** Hides internal reference codes (e.g. VAR-REV-002, ACT-001) from people-facing text. */
+const plain = (t: string): string =>
+  t
+    .replace(/\s*\(?(?:revenue bridge|variance by account)\s+[A-Z]{3}-[A-Z]{3}-\d{3}\)?/gi, (m) =>
+      /revenue bridge/i.test(m) ? ' (revenue bridge)' : ' (variance by account)',
+    )
+    .replace(/\b[A-Z]{3}-\d{3}\b/g, 'another action')
+    .replace(/\b[A-Z]{3}-[A-Z]{3}-\d{3}\b/g, '');
+
 export function ActionsView({ data }: { data: ActionsData }) {
   const t = data.totals;
   const coverage =
@@ -97,12 +106,12 @@ export function ActionsView({ data }: { data: ActionsData }) {
                   </tr>
                 </thead>
                 <tbody>
-                  {data.recommendations.map(({ rec }) => {
+                  {data.recommendations.map(({ rec }, i) => {
                     const a = rec.assessment as Assessment;
                     return (
                       <tr key={rec.id}>
                         <th scope="row">
-                          {rec.id}: {rec.title}
+                          {i + 1}. {rec.title}
                           <div className="muted">Owner: {rec.owner_role}</div>
                         </th>
                         <td className="num">{fmtCr(rec.amount_inr)}</td>
@@ -128,12 +137,12 @@ export function ActionsView({ data }: { data: ActionsData }) {
           </Section>
 
           <Section eyebrow="Evidence and approval" title="Detail, evidence and approval">
-            {data.recommendations.map(({ rec, events, chainOk }) => {
+            {data.recommendations.map(({ rec, events, chainOk }, i) => {
               const a = rec.assessment as Assessment;
               return (
                 <details key={rec.id} className="card" style={{ marginBottom: 12 }}>
                   <summary>
-                    <strong>{rec.id}</strong> {rec.title}{' '}
+                    <strong>{i + 1}.</strong> {rec.title}{' '}
                     <Badge tone={tone(rec.status)}>{STATUS_LABEL[rec.status] ?? rec.status}</Badge>
                   </summary>
                   <div className="grid grid-2">
@@ -164,7 +173,7 @@ export function ActionsView({ data }: { data: ActionsData }) {
                       </ol>
                       <ul>
                         {a.notes.map((n) => (
-                          <li key={n}>{n}</li>
+                          <li key={n}>{plain(n)}</li>
                         ))}
                       </ul>
                     </div>
@@ -181,7 +190,7 @@ export function ActionsView({ data }: { data: ActionsData }) {
                             ]
                               .filter(Boolean)
                               .join(', ')}{' '}
-                            <span className="muted">({e.source})</span>
+                            <span className="muted">({plain(e.source)})</span>
                           </li>
                         ))}
                       </ul>
@@ -197,7 +206,9 @@ export function ActionsView({ data }: { data: ActionsData }) {
                   </h3>
                   <div className="table-wrap">
                     <table>
-                      <caption className="visually-hidden">Approval history for {rec.id}</caption>
+                      <caption className="visually-hidden">
+                        Approval history for recommendation {i + 1}
+                      </caption>
                       <thead>
                         <tr>
                           <th scope="col">#</th>

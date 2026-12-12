@@ -12,17 +12,26 @@ export const USER_ROLES: readonly UserRole[] = [
 ];
 
 export type Capability =
-  'view' | 'generate' | 'validate' | 'authorise' | 'reject' | 'modify' | 'use_ai' | 'manage_users';
+  | 'view'
+  | 'generate'
+  | 'validate'
+  | 'authorise'
+  | 'reject'
+  | 'modify'
+  | 'use_ai'
+  | 'manage_users'
+  | 'load_data';
 
 const FINANCE_BASE: Capability[] = ['view', 'generate', 'use_ai', 'reject', 'modify'];
+// Loading data changes every figure on every screen, so it is limited to finance managers, the controller, the CFO and administrators.
 const MATRIX: Record<UserRole, readonly Capability[]> = {
   VIEWER: ['view'],
   FINANCE_BUSINESS_PARTNER: [...FINANCE_BASE, 'validate'],
-  FINANCE_MANAGER: [...FINANCE_BASE, 'validate'],
-  CONTROLLER: [...FINANCE_BASE, 'authorise'],
-  CFO: [...FINANCE_BASE, 'authorise'],
+  FINANCE_MANAGER: [...FINANCE_BASE, 'validate', 'load_data'],
+  CONTROLLER: [...FINANCE_BASE, 'authorise', 'load_data'],
+  CFO: [...FINANCE_BASE, 'authorise', 'load_data'],
   // Administrators manage accounts. They deliberately hold NO approval authority.
-  ADMIN: ['view', 'manage_users'],
+  ADMIN: ['view', 'manage_users', 'load_data'],
 };
 
 export const can = (role: UserRole, cap: Capability): boolean =>

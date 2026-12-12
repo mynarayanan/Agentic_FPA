@@ -34,7 +34,7 @@ export function Kpi({
       <div className="kpi-top">
         <div className="kpi-label">{label}</div>
         {icon && (
-          <span className="kpi-icon">
+          <span className={`kpi-icon kpi-icon-${icon}`}>
             <Icon name={icon} />
           </span>
         )}
@@ -185,11 +185,11 @@ export function ErrorNotice({ message }: { message: string }) {
   );
 }
 
-export function Provenance({ refs }: { refs: Array<{ id: string; version: string }> }) {
+export function Provenance(_props: { refs?: Array<{ id: string; version: string }> }) {
   return (
     <p className="provenance">
-      Calculated by the deterministic engine: {refs.map((r) => `${r.id} v${r.version}`).join(', ')}.
-      See <code>docs/calc-registry.md</code>.
+      All figures are calculated by the finance engine from the loaded ledger. AI only writes the
+      words.
     </p>
   );
 }

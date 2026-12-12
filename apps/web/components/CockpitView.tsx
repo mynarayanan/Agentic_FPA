@@ -27,6 +27,16 @@ export function CockpitView({ data }: { data: CockpitData }) {
   const total = data.recommendations.length;
   const authorised = data.statusCounts.AUTHORISED ?? 0;
   const pending = (data.statusCounts.PROPOSED ?? 0) + (data.statusCounts.BUSINESS_VALIDATED ?? 0);
+  const good = [
+    ...(p.otherOperatingCosts.favourable && p.otherOperatingCosts.variance !== 0
+      ? [{ label: 'Other operating costs', variance: p.otherOperatingCosts.variance }]
+      : []),
+    ...report.accounts
+      .filter((a) => a.favourable && a.variance !== 0)
+      .map((a) => ({ label: a.name ?? a.account_id, variance: a.variance })),
+  ]
+    .sort((x, y) => Math.abs(y.variance) - Math.abs(x.variance))
+    .slice(0, 5);
   return (
     <>
       <PageHeader eyebrow="Finance / Cockpit" title="Finance cockpit">
@@ -146,6 +156,20 @@ export function CockpitView({ data }: { data: CockpitData }) {
         <NarrativePanel initial={data.narrative} period={data.period} />
       </Section>
 
+      <Section eyebrow="Positives" title="What is going well">
+        {good.length === 0 ? (
+          <p className="muted">No favourable movements against budget this month.</p>
+        ) : (
+          <ul className="steps">
+            {good.map((g) => (
+              <li key={g.label}>
+                <strong>{g.label}</strong>: {fmtCr(Math.abs(g.variance))} better than budget
+              </li>
+            ))}
+          </ul>
+        )}
+      </Section>
+
       <Section
         eyebrow="Pending decisions"
         title="Recommendations and their status"
@@ -172,10 +196,10 @@ export function CockpitView({ data }: { data: CockpitData }) {
                 </tr>
               </thead>
               <tbody>
-                {data.recommendations.map((r) => (
+                {data.recommendations.map((r, i) => (
                   <tr key={r.id}>
                     <th scope="row">
-                      {r.id}: {r.title}
+                      {i + 1}. {r.title}
                     </th>
                     <td>{r.owner_role}</td>
                     <td className="num">

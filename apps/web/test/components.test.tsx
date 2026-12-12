@@ -84,8 +84,8 @@ describe('assistant evidence', () => {
     const t = visibleText(html);
     expect(html).toContain('<caption');
     expect(t).toMatch(/Evidence \(\d+ figures\)/);
-    expect(t).toContain('Revenue variance -₹8.00 Cr Calculated VAR-PNL-001');
-    expect(t).toContain('Revenue (actual) ₹92.00 Cr Ledger fact VAR-PNL-001');
+    expect(t).toContain('Revenue variance -₹8.00 Cr Calculated');
+    expect(t).toContain('Revenue (actual) ₹92.00 Cr Ledger fact');
   });
   it('renders nothing when an answer cites no figures', () => {
     const empty = {

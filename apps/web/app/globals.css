@@ -923,3 +923,99 @@ details.card > summary {
 .inline-reset input {
   width: 190px;
 }
+
+.kpi-icon {
+  display: inline-flex;
+  padding: 8px;
+  border-radius: 10px;
+  opacity: 1;
+}
+.kpi-icon-revenue {
+  color: #0b7a4b;
+  background: #e2f5ec;
+}
+.kpi-icon-cost {
+  color: #b45309;
+  background: #fdf0dc;
+}
+.kpi-icon-profit {
+  color: #1d4ed8;
+  background: #e3ecfd;
+}
+.kpi-icon-forecast {
+  color: #6d28d9;
+  background: #eee6fb;
+}
+.kpi-icon-check {
+  color: #0e7490;
+  background: #dff3f7;
+}
+.kpi-icon-actions {
+  color: #be185d;
+  background: #fbe7f0;
+}
+.kpi-icon-clock {
+  color: #a16207;
+  background: #fbf1d3;
+}
+
+.slider-num {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.slider-num input {
+  width: 5.2em;
+  padding: 4px 6px;
+  text-align: right;
+}
+ul.plain {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+  font-size: 0.86rem;
+}
+ul.plain li {
+  margin: 2px 0;
+}
+.toolbar {
+  margin: 0 0 10px;
+}
+.tree-toggle {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: left;
+}
+.tree-toggle:hover {
+  color: var(--accent, #1d4ed8);
+}
+.tree-parent th,
+.tree-parent td {
+  background: rgba(120, 130, 160, 0.06);
+}
+.tree-child .indent {
+  padding-left: 32px;
+  font-weight: 400;
+}
+.tree-child.edited td,
+.tree-child.edited th {
+  background: rgba(250, 204, 21, 0.14);
+}
+.tree-total th,
+.tree-total td {
+  border-top: 2px solid var(--line, #cbd5e1);
+  font-weight: 700;
+}
+.cr-input {
+  width: 7em;
+  text-align: right;
+  padding: 3px 6px;
+}
+.whatif-result {
+  margin-top: 14px;
+}
