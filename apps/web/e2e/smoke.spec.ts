@@ -19,10 +19,10 @@ const SCREENS: Array<[string, RegExp]> = [
 
 type Mode = 'no-db' | 'anonymous-ok';
 async function mode(request: APIRequestContext): Promise<Mode> {
-  // 503 means no database; 401 means a database that wants a sign-in.
-  return (await request.get('/api/variance?period=2026-11')).status() === 503
-    ? 'no-db'
-    : 'anonymous-ok';
+  // Ask a page, not the API: an anonymous API call is refused with 401 whether or not a database exists,
+  // but a page says plainly when the database is missing.
+  const html = await (await request.get('/variance')).text();
+  return html.includes('The database is not connected') ? 'no-db' : 'anonymous-ok';
 }
 
 async function signIn(page: Page, user: string, password: string, next = '/') {
@@ -71,7 +71,7 @@ test('wrong credentials give one generic message and keep you on the sign-in pag
 }) => {
   test.skip((await mode(request)) === 'no-db', 'needs a database');
   await signIn(page, 'nobody-here', 'definitely-not-a-password');
-  await expect(page.getByRole('alert')).toContainText('Invalid username or password');
+  await expect(page.getByText('Invalid username or password')).toBeVisible();
   await expect(page).toHaveURL(/\/login/);
 });
 
@@ -137,7 +137,7 @@ test.describe('signed in as a finance user', () => {
     await signIn(page, finance.user, finance.password, '/forecast');
     const row = page.getByRole('row', { name: /Operating profit \(EBITDA proxy\)/ });
     const before = await row.textContent();
-    await page.getByLabel('Sales volume').fill('-15');
+    await page.getByRole('slider', { name: 'Sales volume' }).fill('-15');
     await expect.poll(async () => row.textContent()).not.toBe(before);
   });
 
@@ -152,6 +152,7 @@ test.describe('signed in as a finance user', () => {
     page,
   }) => {
     await signIn(page, finance.user, finance.password);
+    await expect(page.getByRole('heading', { level: 1, name: 'Finance cockpit' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Users' })).toHaveCount(0);
     await page.goto('/admin');
     await expect(page.getByText('Administrators only')).toBeVisible();
@@ -165,6 +166,7 @@ test.describe('signed in as an administrator', () => {
     page,
   }) => {
     await signIn(page, admin.user, admin.password);
+    await expect(page.getByRole('heading', { level: 1, name: 'Finance cockpit' })).toBeVisible();
     await page.getByRole('link', { name: 'Users' }).click();
     await expect(
       page.getByRole('heading', { level: 1, name: 'User administration' }),
