@@ -2,7 +2,7 @@ import { and, eq } from 'drizzle-orm';
 import { buildVarianceReport } from '@fpa/engine';
 import type { AccountInput, GlRowInput, Names, SalesLineInput, VarianceReport } from '@fpa/engine';
 import type { Db } from './client';
-import { dimAccount, dimBu, dimEntity, factGl, factSalesLine } from './schema';
+import { dimAccount, dimBu, dimEntity, dimProduct, factGl, factSalesLine } from './schema';
 
 export const ACTUAL_VERSION = 'ACT_FY27';
 export const BUDGET_VERSION = 'BUD_FY27';
@@ -51,6 +51,7 @@ export async function fetchSalesLines(
       line_key: factSalesLine.line_key,
       entity_id: factSalesLine.entity_id,
       bu_id: factSalesLine.bu_id,
+      sku_id: factSalesLine.sku_id,
       quantity: factSalesLine.quantity,
       list_price_inr: factSalesLine.list_price_inr,
       discount_inr: factSalesLine.discount_inr,
@@ -64,14 +65,15 @@ export async function fetchSalesLines(
 export type { VarianceReport } from '@fpa/engine';
 
 export async function fetchNames(db: Db): Promise<Names> {
-  const [a, b, e] = await Promise.all([
+  const [a, b, e, p] = await Promise.all([
     db.select({ id: dimAccount.account_id, name: dimAccount.name }).from(dimAccount),
     db.select({ id: dimBu.bu_id, name: dimBu.name }).from(dimBu),
     db.select({ id: dimEntity.entity_id, name: dimEntity.name }).from(dimEntity),
+    db.select({ id: dimProduct.sku_id, name: dimProduct.name }).from(dimProduct),
   ]);
   const map = (rows: Array<{ id: string; name: string }>): Record<string, string> =>
     Object.fromEntries(rows.map((r) => [r.id, r.name]));
-  return { accounts: map(a), bus: map(b), entities: map(e) };
+  return { accounts: map(a), bus: map(b), entities: map(e), products: map(p) };
 }
 
 /** Actual vs budget for one period (optionally one entity), computed by the deterministic engine. Null if there is no data. */

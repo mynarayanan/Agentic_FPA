@@ -45,5 +45,9 @@ What each role sees follows the permission table in `docs/runbook-auth.md`. The 
 
 - **Profit and loss** is a tree: each line opens into its accounts (Expand all / Collapse all). Parents are the engine's totals; the accounts under them add up to the line.
 - **Edit actuals to test an idea** turns each account's actual into a box (in crore). Changes are sent to `POST /api/pnl-whatif`, the engine recomputes the lines and operating profit, and a table shows exactly what changed. _Explain this in words_ produces the usual guarded narrative for the edited P&L (AI-written for roles allowed to use AI, rule-based otherwise). Nothing is saved.
-- **Where it happened** is entity then business unit (units versus budget, timing, price, volume, mix, total) with a group total underneath.
+- **Where it happened** is entity, then business unit, then product (units versus budget, timing, price, volume, mix, total) with a group total underneath.
 - **Cost accounts** show the five largest variances and a button for the rest.
+
+## Actions screen
+
+One list. Each recommendation is a row (title, owner, proposed amount, net in-year profit, status and who it waits for). Opening a row shows the six steps from proposed amount to in-year profit, things to know, evidence, approval history and the approval buttons. Nothing is shown twice.

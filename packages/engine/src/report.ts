@@ -9,6 +9,8 @@ export interface Names {
   accounts: Record<string, string>;
   bus: Record<string, string>;
   entities: Record<string, string>;
+  /** Product names by SKU. Optional: older callers do not have them. */
+  products?: Record<string, string>;
 }
 
 export interface VarianceReport {

@@ -141,6 +141,16 @@ test.describe('signed in as a finance user', () => {
     await expect.poll(async () => row.textContent()).not.toBe(before);
   });
 
+  test('the revenue tree opens down to products', async ({ page }) => {
+    await signIn(page, finance.user, finance.password, '/variance');
+    const tree = page.locator('table.tree', { hasText: 'Delivered units' });
+    await expect(tree.locator('tr.tree-grandchild')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Expand all' }).last().click();
+    await expect(tree.getByText('Industrial Press 200').first()).toBeVisible();
+    await page.getByRole('button', { name: 'Collapse all' }).last().click();
+    await expect(tree.locator('tr.tree-grandchild')).toHaveCount(0);
+  });
+
   test('the assistant answers and shows its evidence', async ({ page }) => {
     await signIn(page, finance.user, finance.password, '/assistant');
     await page.getByRole('button', { name: 'Why is operating profit below budget?' }).click();

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Actions: one list instead of a summary table plus repeated detail panels. Each recommendation opens to show the steps from proposed amount to in-year profit, evidence, approval history and approval buttons. Source labels no longer show table names or doubled brackets.
+- Variance: revenue tree now drills entity, business unit, then product (`sku_cells` in the bridge; products add to their cell exactly).
 - Assistant and agent view: a supervisor routes each question by fixed keyword rules (no model) to up to two of five specialist agents (variance, forecast, scenario, corrective actions, audit). Each answer is built from an engine fact sheet and passes the same number guard; the screen shows which agent answered, its steps, and its evidence. Questions are no longer limited to predefined prompts. Percentages typed in a what-if question are used; otherwise the Forecast screen example is run and says so.
 - Data screen: templates, current-data export, validated all-or-nothing upload (add or update, or replace), reconciliation warnings, `DATA_LOAD` log entries, new `load_data` capability.
 - Cockpit: coloured icons, a list of favourable items; numbered recommendations; internal reference codes removed from people-facing text.

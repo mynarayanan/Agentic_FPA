@@ -256,3 +256,70 @@ describe('allocate and roundDiv', () => {
     expect(() => roundDiv(1n, 0n)).toThrow();
   });
 });
+
+describe('product detail', () => {
+  const lines = () => {
+    const A = mk('A', { sku_id: 'P1' });
+    const B = mk('B', { sku_id: 'P2', list_price_inr: 3000, net_amount_inr: 30_000 });
+    const C = mk('C', { sku_id: 'P2', list_price_inr: 3000, net_amount_inr: 30_000 });
+    const D = mk('D', { sku_id: 'P3', quantity: 1, list_price_inr: 5000, net_amount_inr: 5000 });
+    const E = mk('E', { entity_id: 'E-B', sku_id: 'P1' });
+    return {
+      bud: [A, B, C, D, E],
+      act: [
+        actual(A, 5),
+        actual(B, 12, 600),
+        actual(C, 9),
+        actual(D, 0, 0, '2027-01'),
+        actual(E, 14, 100),
+      ],
+    };
+  };
+  it('products add up to their entity and business unit cell, every column', () => {
+    const { bud, act } = lines();
+    const r = revenueBridge(bud, act);
+    for (const c of r.cells) {
+      const mine = r.sku_cells.filter((s) => s.entity_id === c.entity_id && s.bu_id === c.bu_id);
+      for (const k of ['timing', 'price', 'volume', 'mix', 'total', 'budget', 'actual'] as const)
+        expect(mine.reduce((s, x) => s + x[k], 0)).toBe(c[k]);
+      expect(mine.reduce((s, x) => s + x.units_actual, 0)).toBe(c.units_actual);
+    }
+    for (const s of r.sku_cells) expect(s.total).toBe(s.actual - s.budget);
+  });
+  it('an entity slice keeps only its own products', () => {
+    const { bud, act } = lines();
+    const r = bridgeForEntity(revenueBridge(bud, act), 'E-B');
+    expect(r.sku_cells.map((s) => s.sku_id)).toEqual(['P1']);
+  });
+  it('is exact for any quantities and prices', () => {
+    fc.assert(
+      fc.property(
+        fc.array(
+          fc.record({
+            sku: fc.constantFrom('P1', 'P2', 'P3'),
+            qb: fc.integer({ min: 1, max: 50 }),
+            qa: fc.integer({ min: 0, max: 80 }),
+            price: fc.integer({ min: 1, max: 900 }).map((x) => x * 1000),
+            disc: fc.integer({ min: 0, max: 5000 }),
+          }),
+          { minLength: 1, maxLength: 12 },
+        ),
+        (rows) => {
+          const bud = rows.map((x, i) =>
+            mk(`L${i}`, {
+              sku_id: x.sku,
+              quantity: x.qb,
+              list_price_inr: x.price,
+              net_amount_inr: x.qb * x.price,
+            }),
+          );
+          const act = bud.map((b, i) => actual(b, rows[i]!.qa, rows[i]!.disc));
+          const r = revenueBridge(bud, act);
+          expect(r.sku_cells.reduce((s, x) => s + x.total, 0)).toBe(r.total);
+          expect(r.sku_cells.reduce((s, x) => s + x.volume, 0)).toBe(r.volume);
+          expect(r.sku_cells.reduce((s, x) => s + x.mix, 0)).toBe(r.mix);
+        },
+      ),
+    );
+  });
+});

@@ -251,9 +251,18 @@ describe('actions', () => {
     expect(t).toContain('VALIDATE vera (FINANCE_BUSINESS_PARTNER) PROPOSED → BUSINESS_VALIDATED');
     expect(t).toContain('chain intact');
     expect(t).toContain(
-      'Confirmed orders pushed past the financial year end: ₹15.00 Cr, 3 items (fact_order_book)',
+      'Confirmed orders pushed past the financial year end: ₹15.00 Cr, 3 items (order book)',
     );
     expect(t).toContain('Overlaps another action');
+    // one list: each recommendation title appears once, and there is no second summary table
+    for (const title of [
+      'Recover delayed customer orders',
+      'Rationalise discretionary expenditure',
+    ])
+      expect(t.split(title).length - 1).toBe(1);
+    expect(t).not.toContain('Detail, evidence and approval');
+    expect(t).not.toContain('( (');
+    expect(t).not.toContain('fact_');
     expect((html.match(/Validate \(level 2\)/g) ?? []).length).toBe(3);
     expect((html.match(/Authorise \(level 3\)/g) ?? []).length).toBe(0);
     expectSound(html);

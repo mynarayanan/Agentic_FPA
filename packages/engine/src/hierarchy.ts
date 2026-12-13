@@ -1,10 +1,10 @@
 import { roundDiv } from './allocate';
-import type { BridgeCell } from './bridge';
+import type { BridgeCell, SkuCell } from './bridge';
 import type { Rupees } from './money';
 
 export interface BridgeNode {
   id: string;
-  level: 'entity' | 'bu';
+  level: 'entity' | 'bu' | 'sku';
   timing: Rupees;
   price: Rupees;
   volume: Rupees;
@@ -21,8 +21,13 @@ export interface BridgeNode {
 
 const cmp = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 
-const node = (id: string, level: BridgeNode['level'], cells: BridgeCell[]): BridgeNode => {
-  const sum = (f: (c: BridgeCell) => number): number => cells.reduce((s, c) => s + f(c), 0);
+const node = (
+  id: string,
+  level: BridgeNode['level'],
+  cells: Array<BridgeCell | SkuCell>,
+): BridgeNode => {
+  const sum = (f: (c: BridgeCell | SkuCell) => number): number =>
+    cells.reduce((s, c) => s + f(c), 0);
   const ub = sum((c) => c.units_budget);
   const ua = sum((c) => c.units_actual);
   return {
@@ -43,20 +48,23 @@ const node = (id: string, level: BridgeNode['level'], cells: BridgeCell[]): Brid
 };
 
 /**
- * Roll the bridge cells up as entity, then business unit. Every parent is the exact sum of its children
+ * Roll the bridge cells up as entity, then business unit, then product. Every parent is the exact sum of its children
  * (units too), so collapsing or expanding never changes a total. Pure presentation grouping: no new maths.
  */
-export function bridgeHierarchy(cells: BridgeCell[]): BridgeNode[] {
+export function bridgeHierarchy(cells: BridgeCell[], skuCells: SkuCell[] = []): BridgeNode[] {
   return [...new Set(cells.map((c) => c.entity_id))].sort(cmp).map((e) => {
     const mine = cells.filter((c) => c.entity_id === e);
     const n = node(e, 'entity', mine);
-    n.children = [...new Set(mine.map((c) => c.bu_id))].sort(cmp).map((bu) =>
-      node(
+    n.children = [...new Set(mine.map((c) => c.bu_id))].sort(cmp).map((bu) => {
+      const b = node(
         bu,
         'bu',
         mine.filter((c) => c.bu_id === bu),
-      ),
-    );
+      );
+      const skus = skuCells.filter((c) => c.entity_id === e && c.bu_id === bu);
+      b.children = skus.map((c) => node(c.sku_id, 'sku', [c]));
+      return b;
+    });
     return n;
   });
 }

@@ -4,17 +4,19 @@ import { useState } from 'react';
 import type { BridgeNode } from '@fpa/engine';
 import { fmtBps, fmtCr, tone } from '../lib/format';
 
-/** Entity, then business unit: the revenue bridge as an expandable tree. Parents are exact sums of their children. */
+/** Entity, then business unit, then product: the revenue bridge as an expandable tree. Parents are exact sums of their children. */
 export function BridgeTree({
   tree,
   entities,
   bus,
+  products,
   totals,
   single,
 }: {
   tree: BridgeNode[];
   entities: Record<string, string>;
   bus: Record<string, string>;
+  products: Record<string, string>;
   totals: { timing: number; price: number; volume: number; mix: number; total: number };
   /** One entity selected: start with it open. */
   single: boolean;
@@ -23,7 +25,13 @@ export function BridgeTree({
   const [open, setOpen] = useState<Record<string, boolean>>(
     single ? Object.fromEntries(visible.map((e) => [e.id, true])) : {},
   );
-  const allOpen = visible.every((e) => open[e.id]);
+  const keys = visible.flatMap((e) => [
+    e.id,
+    ...e.children
+      .filter((c) => c.total !== 0 && c.children.length > 0)
+      .map((c) => `${e.id}|${c.id}`),
+  ]);
+  const allOpen = keys.every((k) => open[k]);
   const money = (v: number) => (
     <td className={`num ${tone(v, 'income')}`}>{fmtCr(v, { signed: true })}</td>
   );
@@ -46,7 +54,7 @@ export function BridgeTree({
         <button
           type="button"
           className="secondary"
-          onClick={() => setOpen(Object.fromEntries(visible.map((e) => [e.id, !allOpen])))}
+          onClick={() => setOpen(Object.fromEntries(keys.map((k) => [k, !allOpen])))}
         >
           {allOpen ? 'Collapse all' : 'Expand all'}
         </button>
@@ -54,7 +62,8 @@ export function BridgeTree({
       <div className="table-wrap">
         <table className="tree">
           <caption className="visually-hidden">
-            Revenue variance and delivered units by entity, expandable to business unit
+            Revenue variance and delivered units by entity, expandable to business unit and then
+            product
           </caption>
           <thead>
             <tr>
@@ -104,14 +113,42 @@ export function BridgeTree({
                 ...(isOpen
                   ? e.children
                       .filter((c) => c.total !== 0)
-                      .map((c) => (
-                        <tr key={`${e.id}${c.id}`} className="tree-child">
-                          <th scope="row" className="indent">
-                            {bus[c.id] ?? c.id}
-                          </th>
-                          {row(c, bus[c.id] ?? c.id, true)}
-                        </tr>
-                      ))
+                      .flatMap((c) => {
+                        const k = `${e.id}|${c.id}`;
+                        const buOpen = !!open[k];
+                        const buName = bus[c.id] ?? c.id;
+                        const skus = c.children.filter((x) => x.total !== 0);
+                        return [
+                          <tr key={k} className="tree-child">
+                            <th scope="row" className="indent">
+                              {skus.length > 0 ? (
+                                <button
+                                  type="button"
+                                  className="tree-toggle"
+                                  aria-expanded={buOpen}
+                                  aria-label={`${buOpen ? 'Collapse' : 'Expand'} ${buName} in ${name}`}
+                                  onClick={() => setOpen({ ...open, [k]: !buOpen })}
+                                >
+                                  <span aria-hidden="true">{buOpen ? '▾' : '▸'}</span> {buName}
+                                </button>
+                              ) : (
+                                buName
+                              )}
+                            </th>
+                            {row(c, buName, true)}
+                          </tr>,
+                          ...(buOpen
+                            ? skus.map((x) => (
+                                <tr key={`${k}|${x.id}`} className="tree-grandchild">
+                                  <th scope="row" className="indent2">
+                                    {products[x.id] ?? x.id}
+                                  </th>
+                                  {row(x, products[x.id] ?? x.id, true)}
+                                </tr>
+                              ))
+                            : []),
+                        ];
+                      })
                   : []),
               ];
             })}

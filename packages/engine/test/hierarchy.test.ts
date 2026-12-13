@@ -86,3 +86,40 @@ describe('what-if overrides in the report', () => {
     expect(r.accounts.find((a) => a.account_id === '5000')!.actual).toBe(5 * CR);
   });
 });
+
+describe('product level', () => {
+  it('business unit equals the sum of its products', () => {
+    const mkc = (sku: string, n: number) => ({
+      entity_id: 'E-A',
+      bu_id: 'BU-1',
+      sku_id: sku,
+      timing: n,
+      price: 2 * n,
+      volume: 3 * n,
+      mix: -n,
+      total: 5 * n,
+      budget: 100,
+      actual: 100 + 5 * n,
+      units_budget: 10,
+      units_actual: 10 + n,
+    });
+    const cell = {
+      entity_id: 'E-A',
+      bu_id: 'BU-1',
+      timing: 3,
+      price: 6,
+      volume: 9,
+      mix: -3,
+      total: 15,
+      budget: 200,
+      actual: 215,
+      units_budget: 20,
+      units_actual: 23,
+    };
+    const tree = bridgeHierarchy([cell], [mkc('P1', 1), mkc('P2', 2)]);
+    const bu = tree[0]!.children[0]!;
+    expect(bu.children.map((c) => c.id)).toEqual(['P1', 'P2']);
+    expect(bu.children.reduce((s, c) => s + c.total, 0)).toBe(bu.total);
+    expect(bu.children[0]!.level).toBe('sku');
+  });
+});

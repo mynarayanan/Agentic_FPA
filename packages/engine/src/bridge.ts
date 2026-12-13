@@ -11,6 +11,8 @@ export interface SalesLineInput {
   discount_inr: number;
   net_amount_inr: number;
   delayed_to_period: string | null;
+  /** Product (SKU). Optional so the bridge still works on lines without one. */
+  sku_id?: string;
 }
 
 export interface BridgeCell {
@@ -24,6 +26,21 @@ export interface BridgeCell {
   budget: Rupees;
   actual: Rupees;
   /** Units on lines delivered in the period (delayed lines excluded). */
+  units_budget: number;
+  units_actual: number;
+}
+/** One product inside an entity and business unit. The products of a cell add up to the cell exactly. */
+export interface SkuCell {
+  entity_id: string;
+  bu_id: string;
+  sku_id: string;
+  timing: Rupees;
+  price: Rupees;
+  volume: Rupees;
+  mix: Rupees;
+  total: Rupees;
+  budget: Rupees;
+  actual: Rupees;
   units_budget: number;
   units_actual: number;
 }
@@ -43,6 +60,8 @@ export interface RevenueBridge {
   mix: Rupees;
   total: Rupees;
   cells: BridgeCell[];
+  /** Product detail under each cell. */
+  sku_cells: SkuCell[];
   byBu: BridgeBu[];
 }
 
@@ -90,6 +109,18 @@ export function revenueBridge(
     string,
     { dq: number; q: number; r: number; entities: Map<string, number> }
   >();
+  const lineRecs: Array<{
+    e: string;
+    bu: string;
+    sku: string;
+    timing: number;
+    price: number;
+    dv: number;
+    qb: number;
+    qa: number;
+    budget: number;
+    actual: number;
+  }> = [];
   let budgetTotal = 0;
   let actualTotal = 0;
 
@@ -115,10 +146,28 @@ export function revenueBridge(
     const c = cell(b.entity_id, b.bu_id);
     c.budget += b.net_amount_inr;
     c.actual += a.net_amount_inr;
+    const rec = {
+      e: b.entity_id,
+      bu: b.bu_id,
+      sku: b.sku_id ?? '(no product)',
+      timing: 0,
+      price: 0,
+      dv: 0,
+      qb: 0,
+      qa: 0,
+      budget: b.net_amount_inr,
+      actual: a.net_amount_inr,
+    };
+    lineRecs.push(rec);
     if (a.delayed_to_period !== null) {
       c.timing += a.net_amount_inr - b.net_amount_inr;
+      rec.timing = a.net_amount_inr - b.net_amount_inr;
       continue;
     }
+    rec.qb = b.quantity;
+    rec.qa = a.quantity;
+    rec.price = a.net_amount_inr - a.quantity * b.list_price_inr;
+    rec.dv = (a.quantity - b.quantity) * b.list_price_inr;
     c.units_budget += b.quantity;
     c.units_actual += a.quantity;
     c.price += a.net_amount_inr - a.quantity * b.list_price_inr;
@@ -167,6 +216,47 @@ export function revenueBridge(
     .sort((x, y) => cmp(`${x.entity_id}|${x.bu_id}`, `${y.entity_id}|${y.bu_id}`))
     .map(({ dv: _dv, ...c }) => ({ ...c, total: c.timing + c.price + c.volume + c.mix }));
   const sum = (f: (c: BridgeCell) => number): number => cells.reduce((s, c) => s + f(c), 0);
+  const sku_cells: SkuCell[] = [];
+  for (const c of cells) {
+    const mine = lineRecs.filter((r) => r.e === c.entity_id && r.bu === c.bu_id);
+    const skus = [...new Set(mine.map((r) => r.sku))].sort(cmp);
+    const agg = skus.map((k) => {
+      const rs = mine.filter((r) => r.sku === k);
+      const t = (f: (r: (typeof rs)[number]) => number): number => rs.reduce((x, r) => x + f(r), 0);
+      return {
+        k,
+        timing: t((r) => r.timing),
+        price: t((r) => r.price),
+        dv: t((r) => r.dv),
+        qb: t((r) => r.qb),
+        qa: t((r) => r.qa),
+        budget: t((r) => r.budget),
+        actual: t((r) => r.actual),
+      };
+    });
+    // The cell's volume effect is shared between its products in proportion to their units effect (like the entity split).
+    const w = agg.map((x) => Math.abs(x.dv));
+    const weights = w.every((x) => x === 0) ? agg.map((x) => x.budget) : w;
+    const parts = c.volume === 0 ? agg.map(() => 0) : allocate(c.volume, weights);
+    agg.forEach((x, i) => {
+      const volume = parts[i] as number;
+      const mix = x.dv - volume;
+      sku_cells.push({
+        entity_id: c.entity_id,
+        bu_id: c.bu_id,
+        sku_id: x.k,
+        timing: x.timing,
+        price: x.price,
+        volume,
+        mix,
+        total: x.timing + x.price + volume + mix,
+        budget: x.budget,
+        actual: x.actual,
+        units_budget: x.qb,
+        units_actual: x.qa,
+      });
+    });
+  }
   const out: RevenueBridge = {
     budget: budgetTotal,
     actual: actualTotal,
@@ -176,6 +266,7 @@ export function revenueBridge(
     mix: sum((c) => c.mix),
     total: sum((c) => c.total),
     cells,
+    sku_cells,
     byBu,
   };
   if (out.total !== actualTotal - budgetTotal)
@@ -210,6 +301,7 @@ export function bridgeForEntity(bridge: RevenueBridge, entityId: string): Revenu
     mix: sum((c) => c.mix),
     total: sum((c) => c.total),
     cells,
+    sku_cells: bridge.sku_cells.filter((c) => c.entity_id === entityId),
     byBu,
   };
 }

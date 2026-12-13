@@ -91,11 +91,12 @@ export function VarianceView({ data }: { data: VarianceData }) {
               </div>
             </div>
           </div>
-          <h3>Where it happened: entity, then business unit</h3>
+          <h3>Where it happened: entity, business unit, then product</h3>
           <BridgeTree
-            tree={bridgeHierarchy(b.cells)}
+            tree={bridgeHierarchy(b.cells, b.sku_cells)}
             entities={nm?.entities ?? {}}
             bus={nm?.bus ?? {}}
+            products={nm?.products ?? {}}
             totals={b}
             single={!!data.entity}
           />
