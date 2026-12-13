@@ -45,3 +45,4 @@ Every simplification is recorded here so the real team inherits it.
 
 | A39 | The editable P&L is a what-if on the actual of individual accounts. Edits are never stored. Lines and operating profit are recomputed by the same engine as the report. The revenue price/volume bridge is built from sales lines, so it is omitted from the wording when a revenue account is edited. | Presentation only | Open |
 | A40 | The entity then business unit table is a roll-up of the bridge cells (no new calculation). Product-level drill-down is not offered yet because the bridge is built per entity and business unit. | Presentation only | Open |
+| A41 | The supervisor routes by keyword rules, not a model, so routing is predictable and testable; a question matching no rule goes to variance analysis. Non-variance agents use fixed wording unless AI wording is enabled for the role. | Presentation only | Open |

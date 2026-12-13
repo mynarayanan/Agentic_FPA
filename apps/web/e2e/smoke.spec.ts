@@ -148,6 +148,18 @@ test.describe('signed in as a finance user', () => {
     await expect(page.getByText(/Evidence \(\d+ figures\)/)).toBeVisible();
   });
 
+  test('a free-typed question is routed to a specialist agent and the agent is shown', async ({
+    page,
+  }) => {
+    await signIn(page, finance.user, finance.password, '/assistant');
+    await page
+      .getByPlaceholder('e.g. Why is operating profit below budget?')
+      .fill('How did the full-year forecast change?');
+    await page.getByRole('button', { name: /^Ask/ }).click();
+    await expect(page.getByText(/₹50\.00 Cr below the previous forecast/)).toBeVisible();
+    await expect(page.getByText('Forecast intelligence').first()).toBeVisible();
+  });
+
   test('a finance user does not see the Users screen, and the admin page refuses them', async ({
     page,
   }) => {

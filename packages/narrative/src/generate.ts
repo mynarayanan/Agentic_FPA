@@ -4,6 +4,7 @@ import { buildFactSheet } from './facts';
 import { checkNarrative, renderStatement } from './guard';
 import type { LlmClient } from './llm';
 import { PROMPT_VERSION, SYSTEM_PROMPT, buildRetryMessage, buildUserMessage } from './prompt';
+import type { NarrativeTemplate } from './agents';
 import { templateNarrative } from './template';
 import { cleanQuestion, topicOf } from './topic';
 import type { Topic } from './topic';
@@ -64,6 +65,7 @@ function finish(
 
 function templateResult(
   topic: Topic,
+  template: NarrativeTemplate,
   sheet: FactSheet,
   reason: NonNullable<NarrativeResult['fallback_reason']>,
   model: string | null,
@@ -71,7 +73,7 @@ function templateResult(
   attempts: number,
   violations: Violation[],
 ): Core {
-  const draft = templateNarrative(sheet, topic);
+  const draft = template(sheet, topic);
   const bad = checkNarrative(draft, sheet);
   // Fail closed: the template is guarded too. If this ever fires it is a bug, never shown to a user.
   if (bad.length > 0)
@@ -90,16 +92,17 @@ function templateResult(
  * Produce a guarded narrative for a variance report. The model may phrase, never calculate: its output is
  * accepted only if every number traces to a fact it cited. Otherwise one corrective retry, then a template.
  */
-async function generateCore(
+export async function generateCore(
   llm: LlmClient | null,
-  report: VarianceReport,
-  opts: { maxRetries?: number; question: string | null; topic: Topic },
+  sheet: FactSheet,
+  template: NarrativeTemplate,
+  opts: { maxRetries?: number; question: string | null; topic: Topic; system?: string },
 ): Promise<Core> {
-  const sheet = buildFactSheet(report);
-  if (!llm) return templateResult(opts.topic, sheet, 'NO_LLM', null, null, 0, []);
+  const system = opts.system ?? SYSTEM_PROMPT;
+  if (!llm) return templateResult(opts.topic, template, sheet, 'NO_LLM', null, null, 0, []);
 
   const user = buildUserMessage(sheet, opts.question);
-  const promptHash = sha(`${PROMPT_VERSION}\n${SYSTEM_PROMPT}\n${user}`);
+  const promptHash = sha(`${PROMPT_VERSION}\n${system}\n${user}`);
   const messages: Array<{ role: 'user' | 'assistant'; content: string }> = [
     { role: 'user', content: user },
   ];
@@ -109,9 +112,18 @@ async function generateCore(
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     let raw: string;
     try {
-      raw = await llm.complete({ system: SYSTEM_PROMPT, messages, maxTokens: 1500 });
+      raw = await llm.complete({ system, messages, maxTokens: 1500 });
     } catch {
-      return templateResult(opts.topic, sheet, 'LLM_ERROR', llm.model, promptHash, attempt, []);
+      return templateResult(
+        opts.topic,
+        template,
+        sheet,
+        'LLM_ERROR',
+        llm.model,
+        promptHash,
+        attempt,
+        [],
+      );
     }
     const parsed = parseDraft(raw);
     violations = 'draft' in parsed ? checkNarrative(parsed.draft, sheet) : parsed.violations;
@@ -132,6 +144,7 @@ async function generateCore(
   }
   return templateResult(
     opts.topic,
+    template,
     sheet,
     'GUARD_FAILED',
     llm.model,
@@ -153,6 +166,10 @@ export async function generateNarrative(
 ): Promise<NarrativeResult> {
   const question = cleanQuestion(opts.question);
   const topic = topicOf(question);
-  const core = await generateCore(llm, report, { maxRetries: opts.maxRetries, question, topic });
+  const core = await generateCore(llm, buildFactSheet(report), templateNarrative, {
+    maxRetries: opts.maxRetries,
+    question,
+    topic,
+  });
   return { ...core, question, topic };
 }

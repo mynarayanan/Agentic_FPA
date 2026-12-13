@@ -3,6 +3,9 @@ import type { FactSheet, Violation } from './types';
 
 export const PROMPT_VERSION = 'nar-2';
 
+export const systemPromptFor = (domain: string): string =>
+  SYSTEM_PROMPT.replace("a Finance team's budget-versus-actual review", domain);
+
 export const SYSTEM_PROMPT = `You write the narrative for a Finance team's budget-versus-actual review. You explain results using ONLY the numbered facts you are given. The numbers were calculated by a deterministic engine; you never calculate anything.
 
 Rules:

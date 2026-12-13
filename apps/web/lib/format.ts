@@ -31,7 +31,8 @@ export function fmtBps(bps: number | null, opts: { signed?: boolean; abs?: boole
 }
 
 /** A fact from the narrative layer (inr = rupees, pct = percent). */
-export function fmtFact(f: { value: number; unit: 'inr' | 'pct' }, abs = false): string {
+export function fmtFact(f: { value: number; unit: 'inr' | 'pct' | 'count' }, abs = false): string {
+  if (f.unit === 'count') return String(Math.abs(f.value));
   if (f.unit === 'inr') return fmtCr(f.value, { abs });
   const mag = Math.abs(f.value).toFixed(2);
   return `${!abs && f.value < 0 && Number(mag) !== 0 ? '-' : ''}${mag}%`;

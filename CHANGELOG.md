@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Assistant and agent view: a supervisor routes each question by fixed keyword rules (no model) to up to two of five specialist agents (variance, forecast, scenario, corrective actions, audit). Each answer is built from an engine fact sheet and passes the same number guard; the screen shows which agent answered, its steps, and its evidence. Questions are no longer limited to predefined prompts. Percentages typed in a what-if question are used; otherwise the Forecast screen example is run and says so.
 - Data screen: templates, current-data export, validated all-or-nothing upload (add or update, or replace), reconciliation warnings, `DATA_LOAD` log entries, new `load_data` capability.
 - Cockpit: coloured icons, a list of favourable items; numbered recommendations; internal reference codes removed from people-facing text.
 - Variance: P&L as an expandable tree with editable account actuals (engine recalculation, optional guarded explanation), entity then business unit table, cost accounts top five with show-all; duplicate explanation removed. Forecast: numeric box beside each what-if slider.

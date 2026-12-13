@@ -6,3 +6,4 @@ export * from './prompt';
 export * from './llm';
 export * from './generate';
 export * from './topic';
+export * from './agents';

@@ -110,7 +110,8 @@ describe('assistant evidence', () => {
       'Hypothesis: needs validation Customers may have deferred orders.',
     );
   });
-  it('offers six suggested questions', () => expect(SUGGESTIONS).toHaveLength(6));
+  it('offers seven suggested questions, one for each kind of agent', () =>
+    expect(SUGGESTIONS).toHaveLength(7));
 });
 
 describe('approval controls follow the signed-in role', () => {

@@ -10,19 +10,26 @@ import { Statements, statusNote } from './NarrativePanel';
 export const SUGGESTIONS = [
   'Why is operating profit below budget?',
   'What drove the revenue shortfall?',
-  'Which costs are over budget?',
-  'Is the opex overrun recurring?',
-  'What happens to the full-year forecast?',
+  'Is the travel and consulting overrun recurring?',
+  'How did the full-year forecast change, and why?',
+  'What if sales volume falls another 5% and material costs rise 3%?',
   'What should we do about it?',
+  'Has the approval log been tampered with?',
 ];
 
+interface Run {
+  agent: string;
+  name: string;
+  screen: string;
+  topic: string;
+  reason: string;
+  steps: string[];
+  answer: NarrativeResult;
+  facts: Fact[];
+}
 interface Reply {
   question: string;
-  topic: string;
-  redirect: { screen: string; label: string; message: string } | null;
-  answer: NarrativeResult | null;
-  facts?: Fact[];
-  calc_refs?: Array<{ id: string; version: string }>;
+  runs: Run[];
   error?: string;
 }
 
@@ -78,9 +85,7 @@ export function AssistantChat({ period, entity }: { period: string; entity?: str
         ? r.data
         : {
             question: text,
-            topic: 'general',
-            redirect: null,
-            answer: null,
+            runs: [],
             error: (r.data as { error?: string }).error ?? 'The assistant could not answer.',
           },
     ]);
@@ -112,18 +117,28 @@ export function AssistantChat({ period, entity }: { period: string; entity?: str
                   {m.error}
                 </p>
               )}
-              {m.redirect && (
-                <p>
-                  {m.redirect.message} <a href={m.redirect.screen}>Open the {m.redirect.label}</a>.
-                </p>
-              )}
-              {m.answer && (
-                <>
-                  <Badge tone={statusNote(m.answer).tone}>{statusNote(m.answer).label}</Badge>
-                  <Statements narrative={m.answer} />
-                  {m.facts && <Evidence answer={m.answer} facts={m.facts} />}
-                </>
-              )}
+              {m.runs?.map((r) => (
+                <div key={r.agent} className="agent-answer">
+                  <div className="agent-tag">
+                    <Badge tone="info">{r.name} agent</Badge>{' '}
+                    <Badge tone={statusNote(r.answer).tone}>{statusNote(r.answer).label}</Badge>
+                  </div>
+                  <Statements narrative={r.answer} />
+                  <Evidence answer={r.answer} facts={r.facts} />
+                  <details>
+                    <summary>How this was answered</summary>
+                    <ol className="steps">
+                      <li>Supervisor read your question and chose the {r.name} agent.</li>
+                      {r.steps.map((x) => (
+                        <li key={x}>{x}</li>
+                      ))}
+                    </ol>
+                    <p>
+                      <a href={r.screen}>Open the full screen for this</a>
+                    </p>
+                  </details>
+                </div>
+              ))}
             </div>
           </div>
         ))}
@@ -150,9 +165,10 @@ export function AssistantChat({ period, entity }: { period: string; entity?: str
         </button>
       </form>
       <p className="provenance">
-        Answers use only the calculated figures for this period. Questions about forecasts, actions
-        and trends point to the screen that calculates them. AI wording is available to finance
-        roles.
+        A supervisor sends each question to the specialist agents below using fixed rules. Every
+        agent words figures calculated by the engine, and each answer is number-checked. Ask about
+        variances, the forecast, a what-if with your own percentages, actions and approvals, or the
+        audit log.
       </p>
     </div>
   );

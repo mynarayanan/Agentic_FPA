@@ -1,12 +1,12 @@
 # The five screens
 
-| Screen                 | Path         | What it answers                                                 | Where the numbers come from                                                                         |
-| ---------------------- | ------------ | --------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| Finance cockpit        | `/`          | How are we doing, and what needs attention?                     | Variance report, forecast comparison, recommendations, audit check                                  |
-| Variance investigation | `/variance`  | Why is a line off budget, and is it recurring?                  | P&L variance, revenue bridge (timing, price, volume, mix), account variances, monthly overrun trend |
-| Forecast intelligence  | `/forecast`  | What changed in the forecast, and what if conditions get worse? | Forecast comparison (FCS-CMP-001), what-if model (SCN-WHI-001)                                      |
-| Corrective actions     | `/actions`   | What should we do, what is it worth, who has approved it?       | Impact assessment (ACT-IMP-001), approval log                                                       |
-| Finance assistant      | `/assistant` | Plain-language questions about the period                       | The same guarded narrative layer, routed by topic                                                   |
+| Screen                 | Path         | What it answers                                                 | Where the numbers come from                                                                                                                                             |
+| ---------------------- | ------------ | --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Finance cockpit        | `/`          | How are we doing, and what needs attention?                     | Variance report, forecast comparison, recommendations, audit check                                                                                                      |
+| Variance investigation | `/variance`  | Why is a line off budget, and is it recurring?                  | P&L variance, revenue bridge (timing, price, volume, mix), account variances, monthly overrun trend                                                                     |
+| Forecast intelligence  | `/forecast`  | What changed in the forecast, and what if conditions get worse? | Forecast comparison (FCS-CMP-001), what-if model (SCN-WHI-001)                                                                                                          |
+| Corrective actions     | `/actions`   | What should we do, what is it worth, who has approved it?       | Impact assessment (ACT-IMP-001), approval log                                                                                                                           |
+| Finance assistant      | `/assistant` | Plain-language questions about the period                       | A supervisor routes the question to up to two specialist agents (variance, forecast, scenario, actions, audit); each answers from engine figures through the same guard |
 
 Period and entity selections are plain form fields, so they work without JavaScript and appear in the URL.
 

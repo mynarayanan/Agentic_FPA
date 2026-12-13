@@ -6,6 +6,7 @@ const trim = (s: string): string => s.replace(/0+$/, '').replace(/\.$/, '');
 
 /** Display form of a fact. Money is shown in crore with two decimals, percentages with two decimals. */
 export function formatFact(f: Fact, abs = false): string {
+  if (f.unit === 'count') return String(Math.abs(f.value));
   const mag = (Math.abs(f.value) / (f.unit === 'inr' ? 10_000_000 : 1)).toFixed(2);
   const sign = !abs && f.value < 0 && Number(mag) !== 0 ? '-' : '';
   return f.unit === 'inr' ? `${sign}₹${mag} Cr` : `${sign}${mag}%`;

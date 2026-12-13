@@ -9,7 +9,7 @@ export interface Fact {
   key: string;
   label: string;
   value: number;
-  unit: 'inr' | 'pct';
+  unit: 'inr' | 'pct' | 'count';
   basis: Basis;
   calc_ref: string;
   /** For variances: 'below budget' / 'above budget' / 'on budget'. For bridge effects: 'reduced revenue' etc. */

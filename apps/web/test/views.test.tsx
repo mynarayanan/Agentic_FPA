@@ -298,10 +298,18 @@ describe('assistant', () => {
     const html = renderToStaticMarkup(<AssistantView data={await loadAssistant(db, {})} />);
     const t = visibleText(html);
     expect(t).toContain('Why is operating profit below budget?');
-    expect(t).toContain('Is the opex overrun recurring?');
+    expect(t).toContain('Is the travel and consulting overrun recurring?');
     expect(t).toContain('Every number in an answer comes from the calculation engine.');
-    expect(t).toContain('AI wording is available to finance roles.');
-    expect(html.match(/class="chip"/g)?.length).toBe(6);
+    expect(t).toContain('each answer is number-checked');
+    for (const a of [
+      'Variance analysis',
+      'Forecast intelligence',
+      'Scenario simulation',
+      'Corrective action',
+      'Audit and compliance',
+    ])
+      expect(t).toContain(a);
+    expect(html.match(/class="chip"/g)?.length).toBe(7);
     expectSound(html);
   });
 });
