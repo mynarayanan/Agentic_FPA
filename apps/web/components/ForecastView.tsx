@@ -2,6 +2,7 @@ import type { ForecastScreenData } from '../lib/loaders';
 import { fmtBps, fmtCr, monthLabel, monthShort, tone } from '../lib/format';
 import { ScenarioPanel } from './ScenarioPanel';
 import { LineChart, Waterfall } from './charts';
+import type { BaselineResult } from '@fpa/engine';
 import { Badge, Kpi, Provenance, Section, PageHeader } from './ui';
 
 const DRIVER_LABEL: Record<string, string> = { DEMAND: 'Demand', FX: 'FX', ORDER_DELAY: 'Delays' };
@@ -69,6 +70,8 @@ export function ForecastView({ data }: { data: ForecastScreenData }) {
           />
         </div>
       </Section>
+
+      {data.forecast.baseline && <BaselineSection b={data.forecast.baseline} />}
 
       <Section
         title="Why did the forecast change?"
@@ -217,5 +220,116 @@ export function ForecastView({ data }: { data: ForecastScreenData }) {
       </Section>
       <Provenance refs={[...data.forecast.calc_refs, ...data.scenario.calc_refs]} />
     </>
+  );
+}
+
+const POSITION: Record<BaselineResult['position'], { text: string; tone: 'good' | 'info' }> = {
+  BELOW_RANGE: { text: 'Submitted forecast is below the run-rate range', tone: 'info' },
+  WITHIN_RANGE: { text: 'Submitted forecast is within the run-rate range', tone: 'good' },
+  ABOVE_RANGE: { text: 'Submitted forecast is above the run-rate range', tone: 'info' },
+};
+
+/** An independent, deliberately simple cross-check of the months still to come (FCS-BSL-001). */
+function BaselineSection({ b }: { b: BaselineResult }) {
+  const pos = POSITION[b.position];
+  return (
+    <Section
+      eyebrow="Independent check"
+      title="Months still to come: run-rate baseline"
+      aside={<Badge tone={pos.tone}>{pos.text}</Badge>}
+    >
+      <div className="card">
+        <p>
+          <strong>How this is worked out.</strong> Each remaining month is the same month last year
+          multiplied by how this year is running against last year so far (
+          {fmtBps(b.ytd_ratio_bps - 10_000, { signed: true })} year to date,{' '}
+          {fmtBps(b.recent_ratio_bps - 10_000, { signed: true })} over the last {b.recent_months}{' '}
+          months). It is a statistical cross-check built only from revenue history, not a forecast
+          of orders, prices or exchange rates. A gap means &ldquo;this needs an explanation&rdquo;,
+          not &ldquo;the forecast is wrong&rdquo;.
+        </p>
+        <LineChart
+          title="Remaining months: run-rate baseline and range against the submitted forecast"
+          labels={b.months.map((m) => monthShort(m.period))}
+          series={[
+            { name: 'Run-rate baseline', values: b.months.map((m) => m.baseline) },
+            { name: 'Low end of range', values: b.months.map((m) => m.low) },
+            { name: 'Submitted forecast', values: b.months.map((m) => m.submitted) },
+            { name: 'Prior year', values: b.months.map((m) => m.prior_year) },
+          ]}
+        />
+      </div>
+      <div className="table-wrap">
+        <table>
+          <caption className="visually-hidden">
+            Run-rate baseline against the submitted forecast, by month
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Month</th>
+              <th scope="col" className="num">
+                Last year
+              </th>
+              <th scope="col" className="num">
+                Run-rate baseline
+              </th>
+              <th scope="col" className="num">
+                Range
+              </th>
+              <th scope="col" className="num">
+                Submitted forecast
+              </th>
+              <th scope="col" className="num">
+                Gap
+              </th>
+              <th scope="col">Check</th>
+            </tr>
+          </thead>
+          <tbody>
+            {b.months.map((m) => (
+              <tr key={m.period}>
+                <th scope="row">{monthLabel(m.period)}</th>
+                <td className="num">{fmtCr(m.prior_year)}</td>
+                <td className="num">{fmtCr(m.baseline)}</td>
+                <td className="num">
+                  {fmtCr(m.low)} to {fmtCr(m.high)}
+                </td>
+                <td className="num">{fmtCr(m.submitted)}</td>
+                <td className={`num ${tone(m.gap, 'income')}`}>{fmtCr(m.gap, { signed: true })}</td>
+                <td>
+                  <Badge tone={m.within_range ? 'good' : 'info'}>
+                    {m.within_range ? 'Within range' : m.gap < 0 ? 'Below range' : 'Above range'}
+                  </Badge>
+                </td>
+              </tr>
+            ))}
+            <tr>
+              <th scope="row">Months to come</th>
+              <td className="num" />
+              <td className="num">
+                <strong>{fmtCr(b.remaining.baseline)}</strong>
+              </td>
+              <td className="num">
+                {fmtCr(b.remaining.low)} to {fmtCr(b.remaining.high)}
+              </td>
+              <td className="num">
+                <strong>{fmtCr(b.remaining.submitted)}</strong>
+              </td>
+              <td className={`num ${tone(b.remaining.gap, 'income')}`}>
+                <strong>{fmtCr(b.remaining.gap, { signed: true })}</strong>
+                {b.remaining.gap_bps !== null && (
+                  <span className="muted"> ({fmtBps(b.remaining.gap_bps, { signed: true })})</span>
+                )}
+              </td>
+              <td />
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p className="chart-note">
+        Full year: actuals to date {fmtCr(b.actual_to_date)} plus the baseline gives{' '}
+        {fmtCr(b.full_year.baseline)}, against {fmtCr(b.full_year.submitted)} submitted.
+      </p>
+    </Section>
   );
 }

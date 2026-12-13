@@ -1,4 +1,5 @@
 import { assessActions } from './actions';
+import { seasonalBaseline } from './baseline';
 import { compareForecasts } from './forecast';
 import { runScenario } from './scenario';
 import { allocate } from './allocate';
@@ -94,6 +95,16 @@ export const calcRegistry: readonly CalcSpec[] = [
     version: '1.0.0',
     methodologyRef: 'docs/methodology.md#forecast-change-attribution',
     fn: compareForecasts,
+  },
+  {
+    id: 'FCS-BSL-001',
+    name: 'Seasonal run-rate baseline for the months still to come',
+    formula:
+      'baseline month = same month last year x (year-to-date actual / year-to-date last year); range from the last three months run-rate',
+    inputs: ['monthly revenue, latest forecast (actuals to date)', 'prior-year monthly revenue'],
+    version: '1.0.0',
+    methodologyRef: 'docs/methodology.md#seasonal-baseline',
+    fn: seasonalBaseline,
   },
   {
     id: 'SCN-WHI-001',

@@ -35,6 +35,16 @@ OPEN QUESTIONS for the Finance owner: is business unit the right grain for the v
 
 Drivers: DEMAND (price, volume, mix, outlook), FX (rate), ORDER_DELAY (timing, slippage). Each forecast change is attributed to a driver at entity x business unit x period grain; drivers must sum to the version difference exactly.
 
+## Seasonal baseline
+
+FCS-BSL-001 is an independent cross-check of the months still to come, not a prediction of orders.
+
+- Run-rate: year-to-date actual revenue divided by the same months last year, in basis points. A second ratio uses only the last three closed months.
+- Baseline for each remaining month: the same month last year times the year-to-date ratio, rounded to the rupee. The range runs from the lower to the higher of the two ratios applied to the same month.
+- The submitted (latest) forecast is compared with it month by month and in total. A month is outside the range when the submitted figure is above the high end or below the low end. Totals are the sums of the months.
+- What it ignores: confirmed orders and delays, price changes, exchange rates and one-off events. A gap therefore means "this needs an explanation", not "the forecast is wrong". The forecast change bridge above explains the known drivers.
+- Limits: it needs at least one closed month, a month to come and a prior-year history; seasonality is taken from one year only.
+
 ## Variance by account
 
 VAR-OPX-001: per account `actual - budget`; `variance_bps = round_half_up(variance / budget x 10,000)`, null when the budget is zero. Listed by largest absolute variance first.

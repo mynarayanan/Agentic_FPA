@@ -4,6 +4,7 @@ export * from './actions';
 export * from './forecast';
 export * from './scenario';
 export * from './variance';
+export * from './baseline';
 export * from './bridge';
 export * from './pnl';
 export * from './registry';

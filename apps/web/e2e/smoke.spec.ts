@@ -151,6 +151,14 @@ test.describe('signed in as a finance user', () => {
     await expect(tree.locator('tr.tree-grandchild')).toHaveCount(0);
   });
 
+  test('the forecast screen shows the run-rate baseline check', async ({ page }) => {
+    await signIn(page, finance.user, finance.password, '/forecast');
+    await expect(page.getByText('Months still to come: run-rate baseline')).toBeVisible();
+    await expect(
+      page.getByText('not a forecast of orders, prices or exchange rates'),
+    ).toBeVisible();
+  });
+
   test('the assistant answers and shows its evidence', async ({ page }) => {
     await signIn(page, finance.user, finance.password, '/assistant');
     await page.getByRole('button', { name: 'Why is operating profit below budget?' }).click();

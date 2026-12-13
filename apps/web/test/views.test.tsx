@@ -181,10 +181,19 @@ describe('forecast', () => {
     expect(t).toContain('Raw material cost');
     expectSound(html);
   });
-  it('draws four series and a bridge with five bars', async () => {
+  it('draws the version chart (four series), the baseline chart (four series) and a bridge with five bars', async () => {
     const html = renderToStaticMarkup(<ForecastView data={await loadForecast(db)} />);
-    expect(html.match(/<path [^>]*stroke="var\(--(?:chart-\d|muted)\)"/g)).toHaveLength(4); // the four series; icon paths are not counted
+    expect(html.match(/<path [^>]*stroke="var\(--(?:chart-\d|muted)\)"/g)).toHaveLength(8); // 4 + 4 series; icon paths are not counted
     expect(html.match(/data-tone=/g)).toHaveLength(5);
+  });
+  it('shows the run-rate baseline against the submitted forecast, with its limits stated', async () => {
+    const t = visibleText(renderToStaticMarkup(<ForecastView data={await loadForecast(db)} />));
+    expect(t).toContain('Months still to come: run-rate baseline');
+    expect(t).toContain('Submitted forecast is below the run-rate range');
+    expect(t).toMatch(/Months to come .*₹423\.01 Cr .*₹382\.00 Cr -₹41\.01 Cr/);
+    expect(t).toContain('not a forecast of orders, prices or exchange rates');
+    expect(t).toMatch(/Dec 2026 ₹98\.00 Cr ₹104\.68 Cr/);
+    expect(t).not.toContain('FCS-');
   });
   it('the what-if table shows the engine result for the default shocks', async () => {
     const data = await loadForecast(db);

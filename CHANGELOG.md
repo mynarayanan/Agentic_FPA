@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Forecast: independent run-rate baseline for the months still to come (FCS-BSL-001): same month last year times this year's run-rate, with a range from the last three months, set against the submitted forecast month by month. Labelled as a cross-check built from revenue history only. The forecast assistant agent now reports it.
 - Actions: one list instead of a summary table plus repeated detail panels. Each recommendation opens to show the steps from proposed amount to in-year profit, evidence, approval history and approval buttons. Source labels no longer show table names or doubled brackets.
 - Variance: revenue tree now drills entity, business unit, then product (`sku_cells` in the bridge; products add to their cell exactly).
 - Assistant and agent view: a supervisor routes each question by fixed keyword rules (no model) to up to two of five specialist agents (variance, forecast, scenario, corrective actions, audit). Each answer is built from an engine fact sheet and passes the same number guard; the screen shows which agent answered, its steps, and its evidence. Questions are no longer limited to predefined prompts. Percentages typed in a what-if question are used; otherwise the Forecast screen example is run and says so.

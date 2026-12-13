@@ -51,3 +51,7 @@ What each role sees follows the permission table in `docs/runbook-auth.md`. The 
 ## Actions screen
 
 One list. Each recommendation is a row (title, owner, proposed amount, net in-year profit, status and who it waits for). Opening a row shows the six steps from proposed amount to in-year profit, things to know, evidence, approval history and the approval buttons. Nothing is shown twice.
+
+## Forecast screen: months still to come
+
+Below the version chart, an _Independent check_ shows a run-rate baseline for each remaining month beside the submitted forecast, with a low-to-high range and a within / below / above flag. The text on the screen says what it is and what it ignores. The forecast assistant agent quotes the same figures.

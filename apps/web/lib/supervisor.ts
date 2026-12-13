@@ -91,9 +91,9 @@ export async function supervise(
     } else if (r.agent === 'forecast') {
       const f = await forecastData(db);
       steps.push(
-        'Compared the budget, previous and latest forecast versions and the forecast bridge.',
+        'Compared the budget, previous and latest forecast versions and the forecast bridge, then checked the months to come against a run-rate baseline.',
       );
-      const sheet = forecastSheet(period, f.comparison);
+      const sheet = forecastSheet(period, f.comparison, f.baseline);
       answer = await narrateSheet(llm, 'forecast', sheet, { question: q.question });
       facts = sheet.facts;
     } else if (r.agent === 'scenario') {

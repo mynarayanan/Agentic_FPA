@@ -40,6 +40,9 @@ describe('supervisor over the real engine figures', () => {
     expect(t).toContain('Demand outlook changes the forecast by -₹25.00 Cr');
     expect(t).toContain('Foreign exchange changes the forecast by -₹10.00 Cr');
     expect(t).toContain('Delayed customer orders changes the forecast by -₹15.00 Cr');
+    expect(t).toContain('run-rate baseline');
+    expect(t).toContain('₹423.01 Cr (range ₹415.64 Cr to ₹423.01 Cr)');
+    expect(t).toContain('₹41.01 Cr below that baseline, with 4 of 4 months outside the range');
   });
   it('scenario: percentages typed in the question are used, and the example otherwise', async () => {
     const given = await ask('What if sales volume falls 15% and material costs rise 3%?');

@@ -37,7 +37,28 @@ describe('forecastData', () => {
       reconciles: true,
       by_driver: { DEMAND: -25 * CR, FX: -10 * CR, ORDER_DELAY: -15 * CR },
     });
-    expect(f.calc_refs).toEqual([{ id: 'FCS-CMP-001', version: '1.0.0' }]);
+    expect(f.calc_refs).toEqual([
+      { id: 'FCS-CMP-001', version: '1.0.0' },
+      { id: 'FCS-BSL-001', version: '1.0.0' },
+    ]);
+  });
+  it('adds an independent run-rate baseline for the four months still to come', async () => {
+    const b = (await forecastData(db)).baseline;
+    if (!b) throw new Error('expected a baseline');
+    expect(b.months.map((m) => m.period)).toEqual(['2026-12', '2027-01', '2027-02', '2027-03']);
+    expect(b.ytd_ratio_bps).toBe(10682);
+    expect(b.recent_ratio_bps).toBe(10496);
+    expect(b.actual_to_date).toBe(768 * CR);
+    expect(b.remaining.submitted).toBe(382 * CR);
+    expect(b.remaining.baseline).toBe(4_230_072_000);
+    expect(b.remaining.gap).toBe(-410_072_000);
+    expect(b.remaining.gap_bps).toBe(-969);
+    expect(b.full_year).toEqual({
+      baseline: 11_910_072_000,
+      submitted: 1150 * CR,
+      gap: -410_072_000,
+    });
+    expect(b.position).toBe('BELOW_RANGE');
   });
   it('returns planner overrides and the demand assumptions that moved from 8% to 3%', async () => {
     const f = await forecastData(db);

@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import type { ScenarioResult, ScenarioShocks } from '@fpa/engine';
-import type { ForecastComparison } from '@fpa/engine';
+import type { BaselineResult, ForecastComparison } from '@fpa/engine';
 import { tokensIn } from './guard';
 import { generateCore } from './generate';
 import { systemPromptFor } from './prompt';
@@ -232,7 +232,11 @@ const DRIVER_LABEL: Record<string, string> = {
   ORDER_DELAY: 'Delayed customer orders',
 };
 
-export function forecastSheet(period: string, c: ForecastComparison): FactSheet {
+export function forecastSheet(
+  period: string,
+  c: ForecastComparison,
+  base: BaselineResult | null = null,
+): FactSheet {
   const b = sheetBuilder(period);
   const R = 'FCS-CMP-001';
   b.add('fy.latest', 'Latest full-year revenue forecast', c.full_year.latest, 'inr', R);
@@ -283,6 +287,53 @@ export function forecastSheet(period: string, c: ForecastComparison): FactSheet 
     b.add(`driver.${d}`, `${DRIVER_LABEL[d] ?? d} effect on the forecast`, v, 'inr', R, {
       direction: dirOf(v),
     });
+  if (base) {
+    const B = 'FCS-BSL-001';
+    b.add(
+      'base.remaining',
+      'Run-rate baseline for the remaining months',
+      base.remaining.baseline,
+      'inr',
+      B,
+    );
+    b.add(
+      'base.low',
+      'Low end of the run-rate range for the remaining months',
+      base.remaining.low,
+      'inr',
+      B,
+    );
+    b.add(
+      'base.high',
+      'High end of the run-rate range for the remaining months',
+      base.remaining.high,
+      'inr',
+      B,
+    );
+    b.add(
+      'base.gap',
+      'Submitted forecast for the remaining months minus the run-rate baseline',
+      base.remaining.gap,
+      'inr',
+      B,
+      { direction: dirOf(base.remaining.gap) },
+    );
+    b.add(
+      'base.ytd',
+      'Year-to-date revenue growth over the same months last year',
+      (base.ytd_ratio_bps - 10_000) / 100,
+      'pct',
+      B,
+    );
+    b.add(
+      'base.outside',
+      'Remaining months outside the run-rate range',
+      base.outside_months.length,
+      'count',
+      B,
+    );
+    b.add('base.months', 'Number of remaining months', base.months.length, 'count', B);
+  }
   return b.done();
 }
 
@@ -498,6 +549,15 @@ export const forecastTemplate: NarrativeTemplate = (sheet) => {
       ? mk(
           'CALCULATED',
           `Forecast growth over the prior year is ${T('growth.latest')}, compared with ${T('growth.previous')} in the previous forecast.`,
+        )
+      : null,
+    has('base.remaining', 'base.gap', 'base.low', 'base.high')
+      ? mk(
+          'CALCULATED',
+          val('base.gap') === 0
+            ? `A simple run-rate baseline for the remaining months is ${T('base.remaining')}, equal to the submitted forecast.`
+            : `A simple run-rate baseline, which continues this year's ${T('base.ytd')} growth over last year, puts the remaining months at ${T('base.remaining')} (range ${T('base.low')} to ${T('base.high')}). The submitted forecast is ${T('base.gap', true)} ${side(val('base.gap'))} that baseline, with ${T('base.outside')} of ${T('base.months')} months outside the range.`,
+          id('base.gap'),
         )
       : null,
     mk(

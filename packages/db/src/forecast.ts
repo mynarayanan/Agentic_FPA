@@ -1,6 +1,13 @@
 import { sql } from 'drizzle-orm';
-import { compareForecasts, calcRegistry, runScenario, varianceBps } from '@fpa/engine';
+import {
+  compareForecasts,
+  calcRegistry,
+  runScenario,
+  seasonalBaseline,
+  varianceBps,
+} from '@fpa/engine';
 import type {
+  BaselineResult,
   ForecastComparison,
   MonthRevenue,
   PnlLines,
@@ -21,6 +28,8 @@ const num = (v: unknown): number => Number(v ?? 0);
 export interface ForecastData {
   closed_through: string;
   comparison: ForecastComparison;
+  /** Independent seasonal run-rate cross-check of the months still to come. Null if there is no history to use. */
+  baseline: BaselineResult | null;
   planner_overrides: Array<{
     period: string;
     entity_id: string;
@@ -107,20 +116,25 @@ export async function forecastData(db: Db): Promise<ForecastData> {
     if (r.version_id === FORECAST_VERSIONS.latest) row.latest_bps = num(r.growth_bps);
     byBu.set(r.bu_id, row);
   }
+  const comparison = compareForecasts({
+    closedThrough: closed,
+    budget,
+    previous,
+    latest,
+    priorYear,
+    bridge,
+  });
+  const hasHistory =
+    comparison.months.some((m) => m.period <= closed && m.prior_year > 0) &&
+    comparison.months.some((m) => m.period > closed);
   return {
     closed_through: closed,
-    comparison: compareForecasts({
-      closedThrough: closed,
-      budget,
-      previous,
-      latest,
-      priorYear,
-      bridge,
-    }),
+    comparison,
+    baseline: hasHistory ? seasonalBaseline(comparison.months, closed) : null,
     planner_overrides: overrides,
     demand_assumptions: [...byBu.values()],
     calc_refs: calcRegistry
-      .filter((c) => c.id === 'FCS-CMP-001')
+      .filter((c) => c.id === 'FCS-CMP-001' || (hasHistory && c.id === 'FCS-BSL-001'))
       .map((c) => ({ id: c.id, version: c.version })),
   };
 }
