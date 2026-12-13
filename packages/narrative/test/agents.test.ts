@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { assessActions, compareForecasts, runScenario } from '@fpa/engine';
+import { assessActions, compareForecasts, runScenario, seasonalBaseline } from '@fpa/engine';
 import type { ActionInput, MonthRevenue } from '@fpa/engine';
 import { parseTable } from '@fpa/semantic';
 import type { TableName } from '@fpa/semantic';
@@ -47,6 +47,12 @@ const comparison = compareForecasts({
     amount_inr: b.amount_inr,
   })),
 });
+const baseline = seasonalBaseline(comparison.months, '2026-11');
+const flatMonths = comparison.months.map((m) =>
+  m.period > '2026-11'
+    ? { ...m, latest: Math.round((m.prior_year * baseline.ytd_ratio_bps) / 10_000) }
+    : m,
+);
 const portfolio = assessActions(load('dim_action') as ActionInput[], -7 * CR);
 const base = {
   ytd: {
@@ -122,6 +128,13 @@ const sheets: Array<[string, Parameters<typeof narrateSheet>[1], FactSheet, bool
     true,
   ],
   ['trend (empty)', 'variance', trendSheet('2026-11', []), true],
+  ['forecast with baseline', 'forecast', forecastSheet('2026-11', comparison, baseline), false],
+  [
+    'forecast equal to baseline',
+    'forecast',
+    forecastSheet('2026-11', comparison, seasonalBaseline(flatMonths, '2026-11')),
+    false,
+  ],
 ];
 
 describe('agent wording passes the same guard as model output', () => {
